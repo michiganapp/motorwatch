@@ -1,0 +1,85 @@
+{
+  "name": "MotorWatch detection baseline",
+  "version": "0.1.0-baseline",
+  "stage": "week1-baseline",
+  "trained_at": "2026-11-22T11:35:28.659527+00:00",
+  "git_sha": "unversioned",
+  "data": {
+    "source": "AI4I 2020 Predictive Maintenance Dataset (UCI)",
+    "licence": "CC BY 4.0",
+    "rows": 10000,
+    "failure_rate": 0.0339
+  },
+  "target": "Machine failure (binary)",
+  "features": [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]",
+    "temp_diff_k",
+    "power_w",
+    "wear_torque",
+    "rpm_torque",
+    "wear_ratio",
+    "type_L",
+    "type_M",
+    "type_H"
+  ],
+  "selected_model": "Random Forest",
+  "metrics": {
+    "cv": {
+      "pr_auc": {
+        "mean": 0.8798,
+        "std": 0.0458
+      },
+      "roc_auc": {
+        "mean": 0.9766,
+        "std": 0.0108
+      },
+      "precision": {
+        "mean": 0.9469,
+        "std": 0.0253
+      },
+      "recall": {
+        "mean": 0.7681,
+        "std": 0.0574
+      },
+      "f1": {
+        "mean": 0.8476,
+        "std": 0.0445
+      },
+      "brier": {
+        "mean": 0.0098,
+        "std": 0.0016
+      }
+    },
+    "validation": {
+      "threshold": 0.5,
+      "pr_auc": 0.8811,
+      "roc_auc": 0.9814,
+      "precision": 0.9268,
+      "recall": 0.7451,
+      "f1": 0.8261,
+      "brier": 0.0097,
+      "confusion_matrix": {
+        "tn": 1446,
+        "fp": 3,
+        "fn": 13,
+        "tp": 38
+      },
+      "support": {
+        "negative": 1449,
+        "positive": 51
+      }
+    }
+  },
+  "threshold": 0.5,
+  "intended_use": "Failure detection on AI4I-style sensor readings; teaching/demo only.",
+  "limitations": [
+    "AI4I has no time dimension; this model does not predict future failure timing.",
+    "Labels are generated from deterministic rules on the same sensors.",
+    "No real plant validation has been performed.",
+    "The test set has not yet been used."
+  ]
+}

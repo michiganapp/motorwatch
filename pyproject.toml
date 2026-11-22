@@ -1,0 +1,18 @@
+[project]
+name = "motorwatch"
+version = "0.1.0"
+description = "Predictive maintenance capstone: AI4I detection, simulator, dashboard and MLOps"
+requires-python = ">=3.12"
+readme = "README.md"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
