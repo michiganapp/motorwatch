@@ -2,8 +2,8 @@
   "name": "MotorWatch detection baseline",
   "version": "0.1.0-baseline",
   "stage": "week1-baseline",
-  "trained_at": "2026-11-22T11:35:28.659527+00:00",
-  "git_sha": "unversioned",
+  "trained_at": "2026-11-22T11:37:57.987339+00:00",
+  "git_sha": "efd19c2",
   "data": {
     "source": "AI4I 2020 Predictive Maintenance Dataset (UCI)",
     "licence": "CC BY 4.0",
