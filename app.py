@@ -1,143 +1,575 @@
-"""MotorWatch — Streamlit entry point.
+"""MotorWatch — interactive dashboard prototype.
 
-Week 1 shell: shows the dataset summary, baseline metrics and EDA figures.
-The full operations dashboard (ten-motor replay, alerts, audit, MLOps) is built
-in Weeks 4–5; this page is intentionally small and honest about its stage.
+The UI follows the original MotorWatch HTML prototype: dark operations console,
+ten motor cards, attention banner, sensor trends, alerts, audit and MLOps panels.
+
+All data on this page is **simulated** until the Week 3 simulator and Week 4 model
+integration are complete.  The banner, footer and captions say so.
 """
 
 from __future__ import annotations
 
+import html
 import json
+from pathlib import Path
 
 import streamlit as st
+from streamlit_autorefresh import st_autorefresh
 
-from src.config import FIGURES_DIR, METRICS_PATH
+from src.config import FIGURES_DIR, METRICS_PATH, MODEL_CARD_PATH
+from src.ui import mock_data as md
+from src.ui.charts import risk_gauge, trend_chart, variable_chart
+from src.ui.theme import (
+    banner,
+    header,
+    html_block,
+    inject_css,
+    kv_grid,
+    metric_cards,
+    motor_grid,
+    panel,
+    section,
+    table,
+    timeline,
+)
+
+ROOT = Path(__file__).resolve().parent
 
 st.set_page_config(
     page_title="MotorWatch | Predictive Maintenance",
     page_icon="⚙️",
     layout="wide",
+    initial_sidebar_state="collapsed",
 )
 
-st.title("⚙️ MotorWatch")
-st.caption("Predictive maintenance capstone · Week 1 foundation")
+inject_css()
 
-st.warning(
-    "**Demo / proof of concept.** AI4I is used for failure detection. "
-    "Early warning will be demonstrated on a documented simulator because AI4I "
-    "has no timestamps. Not for safety-critical or autonomous use.",
-    icon="⚠️",
+# ---------------------------------------------------------------------------
+# State
+# ---------------------------------------------------------------------------
+DEFAULT_TICK = 12
+
+
+def _init_state() -> None:
+    st.session_state.setdefault("tick", DEFAULT_TICK)
+    st.session_state.setdefault("scenario", "mixed")
+    st.session_state.setdefault("running", False)
+    st.session_state.setdefault("inject_tick", None)
+    st.session_state.setdefault("users", md.users())
+
+
+_init_state()
+
+
+def _toggle_running() -> None:
+    st.session_state.running = not st.session_state.running
+
+
+def _step() -> None:
+    st.session_state.tick = min(md.MAX_TICK, st.session_state.tick + 1)
+
+
+def _reset() -> None:
+    st.session_state.tick = DEFAULT_TICK
+    st.session_state.inject_tick = None
+    st.session_state.running = False
+
+
+def _inject() -> None:
+    st.session_state.inject_tick = st.session_state.tick
+
+
+def _scenario_changed() -> None:
+    st.session_state.tick = DEFAULT_TICK
+    st.session_state.inject_tick = None
+    st.session_state.running = False
+
+
+def _selected_motor_id() -> str:
+    raw = st.query_params.get("motor", "M-05")
+    if isinstance(raw, list):
+        raw = raw[0] if raw else "M-05"
+    valid = {f"M-{i + 1:02d}" for i in range(10)}
+    return raw if raw in valid else "M-05"
+
+
+def _motor_index(motor_id: str) -> int:
+    return int(motor_id.split("-")[1]) - 1
+
+
+def _load_metrics() -> dict | None:
+    if not METRICS_PATH.exists():
+        return None
+    return json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+
+
+def _load_model_card() -> dict | None:
+    if not MODEL_CARD_PATH.exists():
+        return None
+    return json.loads(MODEL_CARD_PATH.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------------------
+# Live replay tick (mock)
+# ---------------------------------------------------------------------------
+if st.session_state.running:
+    st_autorefresh(interval=1600, key="mw_autorefresh")
+    st.session_state.tick = min(md.MAX_TICK, st.session_state.tick + 1)
+    if st.session_state.tick >= md.MAX_TICK:
+        st.session_state.running = False
+
+tick = st.session_state.tick
+scenario = st.session_state.scenario
+inject_tick = st.session_state.inject_tick
+selected_id = _selected_motor_id()
+motors = md.build_motors(scenario, tick, inject_tick)
+counts = {
+    status: sum(1 for motor in motors if motor["status"] == status)
+    for status in ("healthy", "warning", "critical")
+}
+
+header()
+
+html_block(
+    """
+    <div class="mw-banner" style="border-left-color:#62d6ff">
+      <div>
+        <h3>Reviewer walkthrough</h3>
+        <p>This is the styled UI prototype. Data, alerts and agent text are simulated;
+        the detection model, simulator and audit persistence arrive in Weeks 2–4.</p>
+      </div>
+      <div class="mw-tag">Click any motor card to open its history</div>
+    </div>
+    """
 )
 
-if not METRICS_PATH.exists():
-    st.error(
-        "No metrics found. Run `python scripts/build_all.py` to generate the "
-        "dataset summary, splits and baseline results."
+(
+    tab_overview,
+    tab_motor,
+    tab_logs,
+    tab_mlops,
+    tab_agents,
+    tab_audit,
+    tab_admin,
+) = st.tabs(
+    [
+        "Factory Overview",
+        "Motor Analytics",
+        "Sensor Logs",
+        "Alerts & MLOps",
+        "Agent Activity",
+        "Audit Trail",
+        "Admin",
+    ]
+)
+
+
+# ---------------------------------------------------------------------------
+# Shared renderers
+# ---------------------------------------------------------------------------
+def render_motor_detail(motor_id: str, window: int = 40, key_prefix: str = "overview") -> None:
+    index = _motor_index(motor_id)
+    motor = md.motor_at(index, scenario, tick, inject_tick)
+    history = md.history_frame(index, scenario, tick, inject_tick, window=window)
+    events = md.threshold_events(history)
+
+    section(
+        f"{motor_id} · motor analytics",
+        f"Type {motor['type']} · simulated replay · reading {tick}",
     )
-    st.stop()
 
-metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
-dataset = metrics["dataset"]
-selected = metrics["selected_model"]
-validation = metrics["validation"][selected]
-
-st.subheader("Week 1 snapshot")
-
-cols = st.columns(4)
-cols[0].metric("Readings", f"{dataset['rows']:,}")
-cols[1].metric("Failures", f"{dataset['failure_count']:,}", f"{dataset['failure_rate']:.2%}")
-cols[2].metric("Selected model", selected)
-cols[3].metric("Validation PR-AUC", f"{validation['pr_auc']:.3f}")
-
-cols = st.columns(4)
-cols[0].metric("Precision", f"{validation['precision']:.3f}")
-cols[1].metric("Recall", f"{validation['recall']:.3f}")
-cols[2].metric("F1", f"{validation['f1']:.3f}")
-cols[3].metric("Brier", f"{validation['brier']:.3f}")
-
-st.info(
-    "Validation only — the test split is frozen for final evaluation. "
-    "Calibration and the final decision threshold are Week 2 work.",
-    icon="🧪",
-)
-
-tab_data, tab_models, tab_figures, tab_next = st.tabs(
-    ["Dataset", "Baseline models", "Figures", "What's next"]
-)
-
-with tab_data:
-    st.markdown("### AI4I 2020 at a glance")
-    left, right = st.columns(2)
+    left, right = st.columns([2.15, 1], gap="large")
     with left:
-        st.write("**Machine types**")
-        st.json(dataset["machine_type_counts"])
-        st.write("**Failure modes**")
-        st.json(dataset["failure_mode_counts"])
+        st.plotly_chart(
+            trend_chart(history, motor_id),
+            width="stretch",
+            key=f"{key_prefix}_trend",
+        )
+        panel(
+            "<h3 style='margin:0 0 8px;font-size:15px'>Assessment</h3>"
+            f"<p class='mw-note'>Simulated risk <b>{motor['risk']}/100</b> · "
+            f"status <b>{motor['status'].upper()}</b>. The strongest measured signals are "
+            "torque, mechanical power and tool wear. This is a demo threshold, not a "
+            "calibrated model probability.</p>"
+            + timeline(events, tick)
+        )
     with right:
-        st.write("**Sensor ranges**")
-        st.json(dataset["sensor_ranges"])
-    st.write("**Known data limitations**")
-    for note in dataset["notes"]:
-        st.markdown(f"- {note}")
-
-with tab_models:
-    st.markdown("### Cross-validation (5-fold, training split)")
-    rows = []
-    for name, values in metrics["cv"].items():
-        rows.append(
-            {
-                "Model": name,
-                "PR-AUC": f"{values['pr_auc']['mean']:.3f} ± {values['pr_auc']['std']:.3f}",
-                "ROC-AUC": f"{values['roc_auc']['mean']:.3f} ± {values['roc_auc']['std']:.3f}",
-                "F1": f"{values['f1']['mean']:.3f} ± {values['f1']['std']:.3f}",
-                "Brier": f"{values['brier']['mean']:.3f} ± {values['brier']['std']:.3f}",
-            }
+        st.plotly_chart(
+            risk_gauge(motor["risk"], motor["status"]),
+            width="stretch",
+            key=f"{key_prefix}_gauge",
         )
-    st.dataframe(rows, use_container_width=True, hide_index=True)
-
-    st.markdown("### Validation metrics")
-    rows = []
-    for name, values in metrics["validation"].items():
-        rows.append(
-            {
-                "Model": name,
-                "PR-AUC": values["pr_auc"],
-                "ROC-AUC": values["roc_auc"],
-                "Precision": values["precision"],
-                "Recall": values["recall"],
-                "F1": values["f1"],
-                "Brier": values["brier"],
-            }
+        panel(
+            kv_grid(
+                [
+                    ("Risk score", f"{motor['risk']} / 100"),
+                    ("Temperature", f"{motor['temp']:.1f} °C"),
+                    ("Speed", f"{motor['rpm']:,} RPM"),
+                    ("Torque", f"{motor['torque']:.1f} Nm"),
+                    ("Tool wear", f"{motor['wear']:.0f} min"),
+                    ("Machine type", motor["type"]),
+                ]
+            )
         )
-    st.dataframe(rows, use_container_width=True, hide_index=True)
 
-    st.caption(f"Selection rule: {metrics['selection_rule']}")
-
-with tab_figures:
-    st.markdown("### Exploratory and evaluation figures")
-    figure_paths = sorted(FIGURES_DIR.glob("*.png"))
-    if not figure_paths:
-        st.info("No figures yet. Run `python scripts/build_all.py`.")
-    for path in figure_paths:
-        st.image(str(path), caption=path.name, use_container_width=True)
-
-with tab_next:
-    st.markdown(
-        """
-### Roadmap
-
-- **Week 2** — calibration, threshold selection, SHAP, MLflow, model card.
-- **Week 3** — ten-motor simulator, early-warning model, lead-time evaluation,
-  midway report.
-- **Week 4** — operations dashboard (overview, motor analytics, sensor logs,
-  alerts, audit) and public deployment.
-- **Week 5** — LangGraph explanation layer, drift, gated retraining, tests.
-- **Week 6** — final evaluation, full report, demo.
-
-### Honest claims
-
-- **Tier 1 (real data):** failure detection on AI4I.
-- **Tier 2 (simulation):** early warning, lead time and false alerts.
-- **Tier 3 (optional):** real run-to-failure data, if time permits.
-        """
+    with st.expander("Recent readings", expanded=False):
+        st.dataframe(
+            history.tail(12).iloc[::-1],
+            width="stretch",
+            hide_index=True,
+            key=f"{key_prefix}_history",
+        )
+    st.caption(
+        "Simulation only. Ground-truth onset/failure timestamps are kept outside the "
+        "scorer in the real pipeline; the lead time shown is not validated field performance."
     )
+
+
+def render_controls() -> None:
+    c1, c2, c3, c4, c5 = st.columns([1.1, 1.1, 1.1, 1.5, 1.3], gap="small")
+    with c1:
+        st.button(
+            "⏸ Pause" if st.session_state.running else "▶ Resume",
+            on_click=_toggle_running,
+            width="stretch",
+        )
+    with c2:
+        st.button("↻ Next reading", on_click=_step, width="stretch")
+    with c3:
+        st.button("Reset demo", on_click=_reset, width="stretch")
+    with c4:
+        st.selectbox(
+            "Scenario",
+            md.SCENARIOS,
+            key="scenario",
+            on_change=_scenario_changed,
+        )
+    with c5:
+        st.button("⚡ Inject fault into M-03", on_click=_inject, width="stretch")
+
+
+# ---------------------------------------------------------------------------
+# Overview
+# ---------------------------------------------------------------------------
+with tab_overview:
+    banner(counts["critical"], counts["warning"], counts["healthy"], tick)
+
+    metric_cards(
+        [
+            {"label": "Monitored motors", "value": "10", "hint": "Ten virtual motors"},
+            {
+                "label": "Healthy",
+                "value": counts["healthy"],
+                "hint": "risk < 40",
+                "tone": "green",
+            },
+            {
+                "label": "Warning",
+                "value": counts["warning"],
+                "hint": "risk 40–74",
+                "tone": "amber",
+            },
+            {
+                "label": "Critical",
+                "value": counts["critical"],
+                "hint": "risk 75+ · simulated failure at 95+",
+                "tone": "red",
+            },
+        ]
+    )
+
+    render_controls()
+
+    section("Motor fleet", "Select a card to inspect its sensor history")
+    motor_grid(motors, selected_id)
+
+    if selected_id:
+        render_motor_detail(selected_id)
+
+    st.markdown(
+        "<p class='mw-note'>Demo thresholds: healthy &lt; 40 · warning 40–74 · "
+        "critical 75–94 · simulated failure at 95+. Risk scores are illustrative "
+        "placeholders until the calibrated model is connected.</p>",
+        unsafe_allow_html=True,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Motor analytics
+# ---------------------------------------------------------------------------
+with tab_motor:
+    options = [f"M-{i + 1:02d}" for i in range(10)]
+    default_index = options.index(selected_id) if selected_id in options else 4
+    choice = st.selectbox("Select motor", options, index=default_index, key="analytics_motor")
+    render_motor_detail(choice, window=40, key_prefix="analytics")
+
+
+# ---------------------------------------------------------------------------
+# Sensor logs
+# ---------------------------------------------------------------------------
+with tab_logs:
+    section("Sensor logs & charts", "Simulated sampling · one reading per motor per tick")
+    left, right = st.columns([1, 1])
+    with left:
+        log_motor = st.selectbox(
+            "Motor", [f"M-{i + 1:02d}" for i in range(10)], index=4, key="log_motor"
+        )
+    with right:
+        variable_label = st.selectbox(
+            "Variable",
+            ["Temperature (°C)", "Speed (RPM)", "Torque (Nm)", "Tool wear (min)", "Risk / 100"],
+            key="log_variable",
+        )
+
+    variable_map = {
+        "Temperature (°C)": ("temperature_c", "Temperature °C"),
+        "Speed (RPM)": ("rpm", "Speed RPM"),
+        "Torque (Nm)": ("torque_nm", "Torque Nm"),
+        "Tool wear (min)": ("tool_wear_min", "Tool wear min"),
+        "Risk / 100": ("risk", "Risk / 100"),
+    }
+    column, label = variable_map[variable_label]
+    log_history = md.history_frame(
+        _motor_index(log_motor), scenario, tick, inject_tick, window=60
+    )
+    st.plotly_chart(
+        variable_chart(log_history, column, label, log_motor),
+        width="stretch",
+        key=f"log_chart_{log_motor}_{column}",
+    )
+
+    st.dataframe(
+        log_history.tail(20).iloc[::-1],
+        width="stretch",
+        hide_index=True,
+        key="log_table",
+    )
+    st.download_button(
+        "↓ Export sensor history CSV",
+        data=log_history.to_csv(index=False),
+        file_name=f"motorwatch_{log_motor}_sensor_history.csv",
+        mime="text/csv",
+    )
+    st.caption(
+        "Each row records the timestamp, motor, all sensor variables and the simulated "
+        "risk score. Values are generated, not hardware readings."
+    )
+
+
+# ---------------------------------------------------------------------------
+# Alerts & MLOps
+# ---------------------------------------------------------------------------
+with tab_mlops:
+    section("Alert log", "Simulated alerts · acknowledgement and audit in Week 4")
+    alert_rows = md.alerts_from_motors(motors, tick)
+    st.markdown(
+        table(
+            ["Reading", "Motor", "Severity", "Message", "Status"],
+            alert_rows,
+            empty="No active alerts at this reading.",
+        ),
+        unsafe_allow_html=True,
+    )
+
+    section("Model card & held-out metrics", "Week 1 baseline · validation only")
+    metrics = _load_metrics()
+    if metrics:
+        selected = metrics["selected_model"]
+        validation = metrics["validation"][selected]
+        metric_cards(
+            [
+                {"label": "Selected model", "value": selected, "hint": "week 1 baseline"},
+                {
+                    "label": "Validation PR-AUC",
+                    "value": f"{validation['pr_auc']:.3f}",
+                    "hint": "held-out validation",
+                    "tone": "green",
+                },
+                {
+                    "label": "Precision / recall",
+                    "value": f"{validation['precision']:.2f} / {validation['recall']:.2f}",
+                    "hint": "threshold 0.50",
+                },
+                {
+                    "label": "Brier",
+                    "value": f"{validation['brier']:.3f}",
+                    "hint": "lower is better",
+                },
+            ]
+        )
+        left, right = st.columns([1, 1], gap="large")
+        with left:
+            pr_path = FIGURES_DIR / "06_pr_curve_validation.png"
+            if pr_path.exists():
+                st.image(str(pr_path), caption="Precision–recall curve (validation)")
+        with right:
+            fi_path = FIGURES_DIR / "08_feature_importance.png"
+            if fi_path.exists():
+                st.image(str(fi_path), caption="Feature importance (selected model)")
+
+        card = _load_model_card()
+        with st.expander("View model card JSON", expanded=False):
+            st.json(card or {"note": "Run scripts/build_all.py to generate the model card."})
+    else:
+        st.info("Run `python scripts/build_all.py` to generate the Week 1 metrics.")
+
+    section("Drift monitoring", "PSI against the training reference · mock values")
+    st.markdown(
+        table(
+            ["Feature", "PSI", "Status"],
+            md.drift_rows(),
+        ),
+        unsafe_allow_html=True,
+    )
+
+    section("Controlled retraining", "Gated demo · never automatic")
+    st.markdown(
+        table(
+            ["Metric", "Production", "Candidate", "Delta"],
+            md.retrain_rows(),
+        ),
+        unsafe_allow_html=True,
+    )
+    c1, c2, _ = st.columns([1, 1, 2])
+    with c1:
+        st.button("Run comparison (Week 5)", disabled=True, width="stretch")
+    with c2:
+        st.button("Promote candidate (admin)", disabled=True, width="stretch")
+    st.caption(
+        "Promotion is blocked unless the candidate improves held-out metrics and an "
+        "administrator confirms. This is a demonstration, not an automated pipeline."
+    )
+
+
+# ---------------------------------------------------------------------------
+# Agents
+# ---------------------------------------------------------------------------
+with tab_agents:
+    section(
+        "Agent activity",
+        "Explanation layer · deterministic policy decides · template fallback",
+    )
+    agent_motor_id = st.selectbox(
+        "Explain motor",
+        [f"M-{i + 1:02d}" for i in range(10)],
+        index=_motor_index(selected_id),
+        key="agent_motor",
+    )
+    agent_motor = md.motor_at(_motor_index(agent_motor_id), scenario, tick, inject_tick)
+    output = md.agent_output(agent_motor)
+
+    metric_cards(
+        [
+            {"label": "Motor", "value": output["motor_id"], "hint": f"status {output['status']}"},
+            {"label": "Model score", "value": f"{output['score']}/100", "hint": "deterministic input"},
+            {
+                "label": "Agent latency",
+                "value": f"{output['latency_ms']} ms",
+                "hint": "template fallback",
+            },
+            {
+                "label": "Delivery",
+                "value": "Drafted",
+                "hint": "human approval required",
+            },
+        ]
+    )
+
+    a, b, c = st.columns(3, gap="large")
+    with a:
+        panel(
+            "<h3 style='margin:0 0 8px;font-size:15px'>1 · Fault analysis</h3>"
+            f"<p class='mw-note'>{html.escape(output['analysis'])}</p>"
+            "<p class='mw-note'><b>Uncertainty:</b> the model score is probabilistic; "
+            "the explanation lists measured contributors, not a confirmed root cause.</p>"
+        )
+    with b:
+        panel(
+            "<h3 style='margin:0 0 8px;font-size:15px'>2 · Maintenance recommendation</h3>"
+            f"<p class='mw-note'>{html.escape(output['recommendation'])}</p>"
+            "<p class='mw-note'><b>Guardrail:</b> inspection guidance only; no autonomous "
+            "maintenance commands.</p>"
+        )
+    with c:
+        panel(
+            "<h3 style='margin:0 0 8px;font-size:15px'>3 · Notification draft</h3>"
+            f"<p class='mw-note'>{html.escape(output['draft'])}</p>"
+            f"<p class='mw-note'><b>Policy:</b> {html.escape(output['policy'])}</p>"
+        )
+
+    section("Evidence used by the explanation", "Measured features only")
+    evidence_rows = [
+        [name, value, note] for name, value, note in output["evidence"]
+    ]
+    st.markdown(
+        table(["Feature", "Value", "Observation"], evidence_rows),
+        unsafe_allow_html=True,
+    )
+    st.caption(
+        "The agent cannot change the score, severity, recipients or model version. "
+        "The rule-based policy owns the alert decision."
+    )
+
+
+# ---------------------------------------------------------------------------
+# Audit
+# ---------------------------------------------------------------------------
+with tab_audit:
+    section("Activity audit trail", "Demo records · persisted audit in Week 4")
+    audit = md.audit_rows()
+    st.markdown(
+        table(["Time", "Actor", "Role", "Action"], audit),
+        unsafe_allow_html=True,
+    )
+    st.download_button(
+        "↓ Export audit CSV",
+        data="time,actor,role,action\n"
+        + "\n".join(",".join(row) for row in audit),
+        file_name="motorwatch_audit.csv",
+        mime="text/csv",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Admin
+# ---------------------------------------------------------------------------
+with tab_admin:
+    section("User management", "Demo accounts · role enforcement arrives in Week 4")
+    st.info(
+        "The final app uses hashed passwords and server-side role checks. "
+        "This prototype shows the admin surface only.",
+        icon="🔐",
+    )
+    st.markdown(
+        table(["User", "Role", "Status"], st.session_state.users),
+        unsafe_allow_html=True,
+    )
+
+    with st.form("add_user", clear_on_submit=True):
+        c1, c2, c3 = st.columns([2, 1, 1])
+        with c1:
+            new_name = st.text_input("Display name", placeholder="e.g. Shift Supervisor")
+        with c2:
+            new_role = st.selectbox("Role", ["viewer", "engineer", "manager", "admin"])
+        with c3:
+            st.write("")
+            submitted = st.form_submit_button("Add demo user", width="stretch")
+        if submitted:
+            if new_name.strip():
+                st.session_state.users.append([new_name.strip(), new_role, "Active"])
+                st.success(f"Added {new_name.strip()} as {new_role}.")
+            else:
+                st.error("Enter a display name.")
+
+    st.caption(
+        "Demo only. Do not enter real credentials. Production authentication, password "
+        "hashing and server-side permissions are out of scope for the prototype."
+    )
+
+
+html_block(
+    "<p class='mw-note' style='margin-top:26px;border-top:1px solid #2b3d58;padding-top:14px'>"
+    "MotorWatch proof of concept · simulated data · not for safety-critical or autonomous "
+    "use · AI4I 2020 (CC BY 4.0) · model and simulator evidence is labelled by tier in the reports."
+    "</p>"
+)

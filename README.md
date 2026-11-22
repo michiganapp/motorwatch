@@ -39,6 +39,22 @@ The build writes:
 
 The test split is created but **not used** until final evaluation.
 
+### Dashboard prototype
+
+`app.py` is a styled Streamlit operations console that follows the original
+MotorWatch HTML design: dark theme, attention banner, metric tiles, ten motor
+cards, sensor trend charts, alert log, model card, drift/retraining panels,
+agent explanation panel, audit trail and admin surface.
+
+```bash
+.venv/bin/streamlit run app.py
+```
+
+The UI uses `assets/styles.css` for the theme, `src/ui/charts.py` for Plotly
+figures and `src/ui/mock_data.py` for deterministic simulated readings. Every
+value on the dashboard is labelled **simulated** until the Week 3 simulator and
+Week 4 model integration are connected.
+
 ---
 
 ## Week 1 results (validation, not test)
@@ -77,13 +93,15 @@ be made from AI4I.
 
 ```text
 motorwatch/
-├── app.py                  # Streamlit entry point (Week 1 shell)
+├── app.py                  # Streamlit operations console (dashboard prototype)
 ├── pages/                  # Operations pages (Weeks 4–5)
+├── assets/                 # Dashboard CSS + static assets
 ├── src/
 │   ├── config.py           # paths, seeds, thresholds, feature lists
 │   ├── data/               # load, validate, split
 │   ├── features/           # derived detection features
 │   ├── models/             # baseline training + evaluation
+│   ├── ui/                 # theme, charts, mock data (dashboard prototype)
 │   ├── simulation/         # ten-motor replay (Week 3)
 │   ├── alerts/             # policy + outbox (Week 5)
 │   ├── agents/             # LangGraph explanation layer (Week 5)
