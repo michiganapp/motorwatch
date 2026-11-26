@@ -17,7 +17,13 @@ from pathlib import Path
 import streamlit as st
 from streamlit_autorefresh import st_autorefresh
 
-from src.config import FIGURES_DIR, METRICS_PATH, MODEL_CARD_PATH, SIM_METRICS_PATH
+from src.config import (
+    FIGURES_DIR,
+    FINAL_METRICS_PATH,
+    METRICS_PATH,
+    MODEL_CARD_PATH,
+    SIM_METRICS_PATH,
+)
 from src.ui import mock_data as md
 from src.ui.charts import risk_gauge, trend_chart, variable_chart
 from src.ui.theme import (
@@ -114,6 +120,12 @@ def _load_sim_metrics() -> dict | None:
     if not SIM_METRICS_PATH.exists():
         return None
     return json.loads(SIM_METRICS_PATH.read_text(encoding="utf-8"))
+
+
+def _load_final_metrics() -> dict | None:
+    if not FINAL_METRICS_PATH.exists():
+        return None
+    return json.loads(FINAL_METRICS_PATH.read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------------------
@@ -508,6 +520,48 @@ with tab_mlops:
             st.json(sim)
     else:
         st.info("Run `python scripts/build_all.py` to generate the simulation metrics.")
+
+    section("Final held-out evaluation", "AI4I test split · evaluated once · Tier 1")
+    final = _load_final_metrics()
+    if final:
+        detection = final["detection"]
+        cm = detection["confusion_matrix"]
+        metric_cards(
+            [
+                {
+                    "label": "Test PR-AUC",
+                    "value": f"{detection['pr_auc']:.3f}",
+                    "hint": "frozen 1,500-row test split",
+                    "tone": "green",
+                },
+                {
+                    "label": "Precision / recall",
+                    "value": f"{detection['precision']:.2f} / {detection['recall']:.2f}",
+                    "hint": f"threshold {detection['threshold']:.3f}",
+                },
+                {
+                    "label": "Recall @ P ≥ 0.60",
+                    "value": f"{detection['recall_at_precision_0.60']:.2f}",
+                    "hint": "cost-sensitive operating point",
+                },
+                {
+                    "label": "Scoring p95",
+                    "value": f"{final['engineering']['latency']['single_row_p95_ms']:.0f} ms",
+                    "hint": "single-row latency",
+                },
+            ]
+        )
+        st.caption(
+            f"Confusion: {cm['tn']} TN · {cm['fp']} FP · {cm['fn']} FN · {cm['tp']} TP. "
+            "Recall at the chosen threshold is 0.78 on test (target 0.80 was set on "
+            "validation); the lower-threshold operating point reaches "
+            f"{detection['recall_at_precision_0.60']:.2f} at precision ≥ 0.60. "
+            "Tool-wear failures remain the weakest mode."
+        )
+        with st.expander("View final metrics JSON", expanded=False):
+            st.json(final)
+    else:
+        st.info("Run `python scripts/evaluate_final.py` to evaluate the frozen test split.")
 
     section("Drift monitoring", "PSI against the training reference · mock values")
     st.markdown(

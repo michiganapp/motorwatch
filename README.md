@@ -3,11 +3,13 @@
 A reproducible, reviewer-facing predictive-maintenance proof of concept for a
 ten-motor assembly line.
 
-**Status:** Week 3 complete — calibrated detection model (Tier 1) and a documented
-ten-motor simulator with an early-warning model and lead-time evaluation (Tier 2).
+**Status:** Final evaluation complete — Tier 1 detection on the frozen AI4I test
+split, Tier 2 early warning on held-out simulated runs, alert/audit layer, drift
+and retraining gates, evidence-only explanations and drafts of both reports.
 **Dataset:** AI4I 2020 (real, tabular, 10,000 readings, 3.39% failures).
 **Early warning:** demonstrated on a documented ten-motor replay simulator because
 AI4I has no timestamps. These results are labelled Tier 2 everywhere.
+**Not deployed yet:** Community Cloud URL and cold-start measurement are pending.
 
 > **Not for safety-critical or autonomous use.** This is a teaching/demo project.
 
@@ -25,14 +27,17 @@ uv pip install --python .venv/bin/python -r requirements.txt
 # Tier 1 only (faster; skips the simulator stage)
 .venv/bin/python scripts/build_all.py --skip-sim
 
-# 3. Run the app
+# 3. THE ONLY script that opens the frozen test split — run once, at final week
+.venv/bin/python scripts/evaluate_final.py
+
+# 4. Run the app
 .venv/bin/streamlit run app.py
 
 # 4. Inspect the MLflow runs (optional)
 .venv/bin/mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 # 5. Tests and lint
-.venv/bin/pytest -q
+.venv/bin/pytest -q      # 48 tests
 .venv/bin/ruff check .
 ```
 
@@ -47,10 +52,13 @@ The build writes:
 - `data/processed/simulated_{readings,events}.parquet` (320k synthetic readings)
 - `reports/simulation_metrics.json`, `reports/figures/14–16_*.png`
 - `models/early_warning.joblib`, `models/early_warning_card.json`
+- `reports/final_metrics.json` (test results, latency, drift, gates, agent quality)
+- `data/local/alerts.db` (alert transitions and audit trail, git-ignored)
 - `mlflow.db` (local SQLite tracking store, git-ignored)
 
-The AI4I test split is created but **not used** until final evaluation. The
-simulator has its own held-out runs (`test-r01`, `test-r02`).
+**The AI4I test split was evaluated once by `scripts/evaluate_final.py` at final
+week. Do not re-run it during development.** The simulator has its own held-out
+runs (`test-r01`, `test-r02`).
 
 ### Dashboard prototype
 
@@ -123,6 +131,23 @@ performance. Full detail: [`reports/week3_summary.md`](reports/week3_summary.md)
 
 ---
 
+## Final results (Tier 1 — frozen AI4I test split)
+
+| Metric | Value |
+|---|---|
+| PR-AUC / ROC-AUC | 0.9258 / 0.9800 |
+| Precision / recall / F1 at threshold 0.658 | 1.000 / 0.784 / 0.879 |
+| Recall at precision ≥ 0.60 | 0.902 |
+| Brier / log-loss | 0.0055 / 0.0275 |
+| Single-row scoring p95 | 90 ms |
+
+Recall at the chosen threshold is **below** the 0.80 target set on validation and
+is reported as a miss; tool-wear recall is weak (1/8). Detail:
+[`docs/FINAL_REPORT_DRAFT.md`](docs/FINAL_REPORT_DRAFT.md) and
+`reports/final_metrics.json`.
+
+---
+
 ## Evidence tiers
 
 | Tier | What it supports | Status |
@@ -174,7 +199,8 @@ motorwatch/
 | [`docs/SPEC.md`](docs/SPEC.md) | Full specification: data, ML, simulator, dashboard, agents, MLOps, requirements, tests, risks |
 | [`docs/PLAN.md`](docs/PLAN.md) | Six-week plan, milestones, report schedule, demo plan |
 | [`docs/MIDWAY_REPORT.md`](docs/MIDWAY_REPORT.md) | Midway report outline and submission pack |
-| [`docs/MIDWAY_REPORT_DRAFT.md`](docs/MIDWAY_REPORT_DRAFT.md) | Written midway-report draft with measured results (test set still frozen) |
+| [`docs/MIDWAY_REPORT_DRAFT.md`](docs/MIDWAY_REPORT_DRAFT.md) | Written midway-report draft with measured results (test set was frozen) |
+| [`docs/FINAL_REPORT_DRAFT.md`](docs/FINAL_REPORT_DRAFT.md) | Full-report draft with final test results, limitations and demo checklist |
 | [`docs/FINAL_REPORT.md`](docs/FINAL_REPORT.md) | Full report outline and viva preparation |
 | [`docs/DECISION_LOG.md`](docs/DECISION_LOG.md) | Decisions and open questions |
 | [`docs/REVIEW.md`](docs/REVIEW.md) | Review of the original `spec-details` artifacts |
@@ -197,9 +223,13 @@ CC BY 4.0. See [`data/raw/README.md`](data/raw/README.md).
 
 ## Roadmap
 
-- **Week 2 (done)** — calibration, threshold selection, SHAP, MLflow, model card.
-- **Week 3 (done)** — ten-motor simulator, early-warning model, lead-time
-  evaluation and a midway-report draft (title page and official template pending).
-- **Week 4** — operations dashboard and public deployment.
-- **Week 5** — LangGraph agents, drift, gated retraining, hardening.
-- **Week 6** — final evaluation, full report, demo.
+- **Weeks 1–3 (done)** — data pipeline, EDA, calibrated detector, SHAP, MLflow,
+  ten-motor simulator, early-warning evaluation, midway report draft.
+- **Week 4 (code done)** — alert policy, SQLite audit, role checks, dashboard
+  panels; public deployment pending a hosting decision.
+- **Week 5 (done at prototype level)** — drift PSI, gated retraining, evidence-only
+  explanation layer with permission-gated LLM hook and template fallback.
+- **Week 6 (done)** — final frozen test evaluation, latency/drift/agent checks,
+  full-report draft and demo checklist.
+- **Remaining for the student** — title pages, official templates, deployed URL,
+  reviewer demo, and the four open decisions in `06_DECISION_LOG.md`.
