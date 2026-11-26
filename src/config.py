@@ -30,6 +30,10 @@ EDA_SUMMARY_PATH = REPORTS_DIR / "eda_summary.json"
 SPLIT_MANIFEST_PATH = PROCESSED_DIR / "split_manifest.json"
 MODEL_CARD_PATH = MODELS_DIR / "model_card.json"
 CALIBRATED_MODEL_PATH = MODELS_DIR / "detection_calibrated.joblib"
+SIM_METRICS_PATH = REPORTS_DIR / "simulation_metrics.json"
+SIM_READINGS_PATH = PROCESSED_DIR / "simulated_readings.parquet"
+SIM_EVENTS_PATH = PROCESSED_DIR / "simulated_events.parquet"
+WARNING_CARD_PATH = MODELS_DIR / "early_warning_card.json"
 
 # ---------------------------------------------------------------------------
 # Reproducibility
@@ -94,3 +98,12 @@ MLFLOW_TRACKING_URI = f"sqlite:///{ROOT / 'mlflow.db'}"
 SIM_STEP_MINUTES = 5
 WALL_TICK_SECONDS = 1.6
 EARLY_WARNING_HORIZON_TICKS = 12  # one simulated hour
+
+# ---------------------------------------------------------------------------
+# Simulator (Tier 2 evidence)
+# ---------------------------------------------------------------------------
+SIM_MOTORS = 10
+SIM_TICKS = 2000  # ~7 simulated days per run at 5-minute steps
+SIM_RUNS = {"train": 12, "validation": 2, "test": 2}
+SIM_LEAD_TICKS = (72, 288)  # degradation runs for 6-24 simulated hours
+WARNING_MODEL_PATH = MODELS_DIR / "early_warning.joblib"

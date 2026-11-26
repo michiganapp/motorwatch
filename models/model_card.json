@@ -2,8 +2,8 @@
   "name": "MotorWatch detection model",
   "version": "0.2.0-calibrated",
   "stage": "week2-calibrated",
-  "trained_at": "2026-11-24T10:09:57.179390+00:00",
-  "git_sha": "dbe77c3",
+  "trained_at": "2026-11-26T14:05:48.040815+00:00",
+  "git_sha": "a55fe51",
   "data": {
     "source": "AI4I 2020 Predictive Maintenance Dataset (UCI)",
     "licence": "CC BY 4.0",
@@ -137,5 +137,5 @@
     "The test set has not yet been used.",
     "Probability calibration is validated on 51 positive validation readings only."
   ],
-  "mlflow_run_id": "5f001efa5aea4c1c8d6dfaada3832d09"
+  "mlflow_run_id": "7f9e8a41d3834ad5892a77e7d3ab5e41"
 }

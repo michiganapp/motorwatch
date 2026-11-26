@@ -1,0 +1,129 @@
+{
+  "name": "MotorWatch early-warning model",
+  "version": "0.1.0-simulated",
+  "stage": "week3-early-warning",
+  "trained_at": "2026-11-26T14:05:54.944957+00:00",
+  "simulator": {
+    "motors": 10,
+    "ticks_per_run": 2000,
+    "step_minutes": 5,
+    "seed": 42,
+    "runs": {
+      "train": 12,
+      "validation": 2,
+      "test": 2
+    },
+    "failure_modes": {
+      "OSF": 177,
+      "TWF": 172,
+      "HDF": 164,
+      "PWF": 159
+    },
+    "lead_minutes": {
+      "min": 5,
+      "max": 1680,
+      "median": 640.0
+    }
+  },
+  "target": "Failure within the next 12 ticks (60 simulated minutes)",
+  "features": [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]",
+    "temp_diff_k",
+    "power_w",
+    "wear_torque",
+    "rpm_torque",
+    "wear_ratio",
+    "type_L",
+    "type_M",
+    "type_H",
+    "air_temp_mean_6",
+    "air_temp_mean_12",
+    "air_temp_std_12",
+    "air_temp_delta_12",
+    "proc_temp_mean_6",
+    "proc_temp_mean_12",
+    "proc_temp_std_12",
+    "proc_temp_delta_12",
+    "rpm_mean_6",
+    "rpm_mean_12",
+    "rpm_std_12",
+    "rpm_delta_12",
+    "torque_mean_6",
+    "torque_mean_12",
+    "torque_std_12",
+    "torque_delta_12",
+    "tool_wear_mean_6",
+    "tool_wear_mean_12",
+    "tool_wear_std_12",
+    "tool_wear_delta_12"
+  ],
+  "threshold": 0.923096,
+  "metrics": {
+    "validation": {
+      "precision": 0.8557,
+      "recall": 0.8026,
+      "target_recall": 0.8,
+      "pr_auc": 0.9155
+    },
+    "test": {
+      "pr_auc": 0.9209,
+      "roc_auc": 0.9968,
+      "precision": 0.8539,
+      "recall": 0.8452,
+      "f1": 0.8496,
+      "confusion_matrix": {
+        "tn": 38525,
+        "fp": 156,
+        "fn": 167,
+        "tp": 912
+      },
+      "positive_rows": 1079,
+      "rows": 39760
+    },
+    "events": {
+      "events": 83,
+      "detected": 81,
+      "missed": 2,
+      "detection_rate": 0.9759,
+      "lead_median_minutes": 60.0,
+      "lead_mean_minutes": 53.8,
+      "lead_p10_minutes": 35.0,
+      "share_lead_ge_30min": 0.9383,
+      "alert_episodes": 129,
+      "false_alert_episodes": 28,
+      "false_alerts_per_motor_hour": 0.0085,
+      "motor_hours": 3313.3
+    }
+  },
+  "baseline": {
+    "model": "Week 2 calibrated detector (instantaneous)",
+    "threshold": 0.6580529602785982,
+    "events": {
+      "events": 83,
+      "detected": 45,
+      "missed": 38,
+      "detection_rate": 0.5422,
+      "lead_median_minutes": 15.0,
+      "lead_mean_minutes": 25.7,
+      "lead_p10_minutes": 0.0,
+      "share_lead_ge_30min": 0.4222,
+      "alert_episodes": 111,
+      "false_alert_episodes": 55,
+      "false_alerts_per_motor_hour": 0.0165,
+      "motor_hours": 3333.3
+    }
+  },
+  "evidence_tier": 2,
+  "limitations": [
+    "Trained and evaluated entirely on a synthetic simulator.",
+    "Failure timing is generator-defined; real lead times will differ.",
+    "Lead time is measured inside a one-hour window and is capped by it.",
+    "The simulator encodes the AI4I rules, so the task is easier than field data.",
+    "The baseline detector is applied zero-shot to simulated data.",
+    "Scores are ranking scores, not calibrated failure probabilities."
+  ]
+}

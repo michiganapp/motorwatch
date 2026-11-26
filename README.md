@@ -3,11 +3,11 @@
 A reproducible, reviewer-facing predictive-maintenance proof of concept for a
 ten-motor assembly line.
 
-**Status:** Week 2 complete — calibrated detection model, validation threshold,
-SHAP explanations and local MLflow tracking.
+**Status:** Week 3 complete — calibrated detection model (Tier 1) and a documented
+ten-motor simulator with an early-warning model and lead-time evaluation (Tier 2).
 **Dataset:** AI4I 2020 (real, tabular, 10,000 readings, 3.39% failures).
-**Early warning:** will be demonstrated on a documented ten-motor replay simulator
-because AI4I has no timestamps. See the evidence tiers below.
+**Early warning:** demonstrated on a documented ten-motor replay simulator because
+AI4I has no timestamps. These results are labelled Tier 2 everywhere.
 
 > **Not for safety-critical or autonomous use.** This is a teaching/demo project.
 
@@ -20,8 +20,10 @@ because AI4I has no timestamps. See the evidence tiers below.
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 
-# 2. Build data, splits, EDA figures and the calibrated model
+# 2. Build data, splits, EDA figures, calibrated model and simulator
 .venv/bin/python scripts/build_all.py
+# Tier 1 only (faster; skips the simulator stage)
+.venv/bin/python scripts/build_all.py --skip-sim
 
 # 3. Run the app
 .venv/bin/streamlit run app.py
@@ -42,9 +44,13 @@ The build writes:
 - `models/detection_calibrated.joblib` (calibrated HGB; the Week 1 uncalibrated
   Random Forest is kept unchanged at `models/detection_baseline.joblib`)
 - `models/model_card.json` (data hash, git SHA, thresholds, limitations)
+- `data/processed/simulated_{readings,events}.parquet` (320k synthetic readings)
+- `reports/simulation_metrics.json`, `reports/figures/14–16_*.png`
+- `models/early_warning.joblib`, `models/early_warning_card.json`
 - `mlflow.db` (local SQLite tracking store, git-ignored)
 
-The test split is created but **not used** until final evaluation.
+The AI4I test split is created but **not used** until final evaluation. The
+simulator has its own held-out runs (`test-r01`, `test-r02`).
 
 ### Dashboard prototype
 
@@ -94,12 +100,35 @@ on only 51 positive readings.
 
 ---
 
+## Week 3 results (Tier 2 — simulated campaigns, not AI4I)
+
+Ten motors × 16 runs × 2,000 five-minute ticks; 320,000 readings and 672
+rule-defined failures. Runs are split 12/2/2 into train/validation/test.
+
+| Metric (held-out simulated runs) | Early warning | Instantaneous detector |
+|---|---|---|
+| Failures detected inside the 1-hour window | 81 / 83 (97.6%) | 45 / 83 (54.2%) |
+| Median lead time | 60 min | 15 min |
+| Share with ≥ 30 min lead | 93.8% | 42.2% |
+| False alerts per motor-hour | 0.0085 | 0.0165 |
+| Row-level PR-AUC | 0.921 | 0.254 |
+
+The warning model uses 33 trailing-window features and a validation threshold of
+0.923 for recall ≥ 0.80. Failures happen when the documented AI4I rule is
+crossed; degradation onset is known. Lead time is capped by the one-hour
+horizon. The detector baseline is zero-shot (trained on AI4I, not the simulator).
+
+**This is Tier 2 evidence.** It validates the measurement protocol, not field
+performance. Full detail: [`reports/week3_summary.md`](reports/week3_summary.md).
+
+---
+
 ## Evidence tiers
 
 | Tier | What it supports | Status |
 |---|---|---|
 | **1 — real data** | Failure detection/classification on AI4I | Built |
-| **2 — simulation** | Early warning, lead time, false alerts | Week 3 |
+| **2 — simulation** | Early warning, lead time, false alerts | Built (Tier 2 evidence) |
 | **3 — optional real run-to-failure** | Genuine predictive lead time (NASA IMS/Paderborn) | Stretch |
 
 Every claim in the reports names its tier. No "validated early warning" claim will
@@ -126,7 +155,7 @@ motorwatch/
 │   ├── monitoring/         # drift + metrics (Week 5)
 │   └── auth/               # roles + audit (Week 4)
 ├── scripts/
-│   ├── build_all.py        # one-command build
+│   ├── build_all.py        # one-command build (includes simulator)
 │   └── eda.py              # EDA figures + summary
 ├── tests/                  # validation, leakage, split, metrics tests
 ├── data/raw/               # AI4I CSV + attribution
@@ -168,8 +197,8 @@ CC BY 4.0. See [`data/raw/README.md`](data/raw/README.md).
 ## Roadmap
 
 - **Week 2 (done)** — calibration, threshold selection, SHAP, MLflow, model card.
-- **Week 3** — ten-motor simulator, early-warning model, lead-time evaluation,
-  midway report.
+- **Week 3 (code done)** — ten-motor simulator, early-warning model, lead-time
+  evaluation; midway report drafting next.
 - **Week 4** — operations dashboard and public deployment.
 - **Week 5** — LangGraph agents, drift, gated retraining, hardening.
 - **Week 6** — final evaluation, full report, demo.

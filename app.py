@@ -3,8 +3,9 @@
 The UI follows the original MotorWatch HTML prototype: dark operations console,
 ten motor cards, attention banner, sensor trends, alerts, audit and MLOps panels.
 
-All data on this page is **simulated** until the Week 3 simulator and Week 4 model
-integration are complete.  The banner, footer and captions say so.
+All live tiles are **simulated** mock data.  The model panels read the real build
+artifacts: the calibrated detector, SHAP explanations and the simulated
+early-warning campaigns.  The banner, footer and captions say so.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from pathlib import Path
 import streamlit as st
 from streamlit_autorefresh import st_autorefresh
 
-from src.config import FIGURES_DIR, METRICS_PATH, MODEL_CARD_PATH
+from src.config import FIGURES_DIR, METRICS_PATH, MODEL_CARD_PATH, SIM_METRICS_PATH
 from src.ui import mock_data as md
 from src.ui.charts import risk_gauge, trend_chart, variable_chart
 from src.ui.theme import (
@@ -109,6 +110,12 @@ def _load_model_card() -> dict | None:
     return json.loads(MODEL_CARD_PATH.read_text(encoding="utf-8"))
 
 
+def _load_sim_metrics() -> dict | None:
+    if not SIM_METRICS_PATH.exists():
+        return None
+    return json.loads(SIM_METRICS_PATH.read_text(encoding="utf-8"))
+
+
 # ---------------------------------------------------------------------------
 # Live replay tick (mock)
 # ---------------------------------------------------------------------------
@@ -135,9 +142,10 @@ html_block(
     <div class="mw-banner" style="border-left-color:#62d6ff">
       <div>
         <h3>Reviewer walkthrough</h3>
-        <p>This is the styled UI prototype. Data, alerts and agent text are simulated;
-        the calibrated detection model and its validation figures are live in
-        “Alerts &amp; MLOps”; the simulator and audit persistence arrive in Weeks 3–4.</p>
+        <p>This is the styled UI prototype. Live tiles, alerts and agent text are
+        simulated; the calibrated detector, SHAP explanations and the simulated
+        early-warning campaign are live in “Alerts &amp; MLOps”; audit persistence
+        and agents arrive in Weeks 5–6.</p>
       </div>
       <div class="mw-tag">Click any motor card to open its history</div>
     </div>
@@ -448,6 +456,58 @@ with tab_mlops:
             st.json(card or {"note": "Run scripts/build_all.py to generate the model card."})
     else:
         st.info("Run `python scripts/build_all.py` to generate the metrics.")
+
+    section("Early warning · simulated campaigns", "Tier 2 evidence · held-out simulated runs")
+    sim = _load_sim_metrics()
+    if sim:
+        warning = sim["warning_model"]
+        events = warning["events"]
+        detector = sim["baseline_detector"]["events"]
+        metric_cards(
+            [
+                {
+                    "label": "Failures detected",
+                    "value": f"{events['detected']}/{events['events']}",
+                    "hint": "within the 1-hour window",
+                    "tone": "green",
+                },
+                {
+                    "label": "Median lead time",
+                    "value": f"{events['lead_median_minutes']:.0f} min",
+                    "hint": "inside the 1-hour window",
+                },
+                {
+                    "label": "False alerts",
+                    "value": f"{events['false_alerts_per_motor_hour']:.3f}/h",
+                    "hint": "per motor-hour",
+                },
+                {
+                    "label": "Detector baseline",
+                    "value": f"{detector['detected']}/{detector['events']}",
+                    "hint": f"median {detector['lead_median_minutes']:.0f} min",
+                },
+            ]
+        )
+        st.caption(
+            f"Scores come from {sim['simulator']['motor_count']} simulated motors × "
+            f"{sim['simulator']['ticks_per_run']} ticks at "
+            f"{sim['simulator']['step_minutes']}-minute steps "
+            f"({events['motor_hours']:,.0f} motor-hours). Generator-defined failures; "
+            "not field evidence."
+        )
+        left, right = st.columns([1, 1], gap="large")
+        with left:
+            trace_path = FIGURES_DIR / "14_simulation_health_trace.png"
+            if trace_path.exists():
+                st.image(str(trace_path), caption="Warning before a simulated failure")
+        with right:
+            lead_path = FIGURES_DIR / "15_lead_time_comparison.png"
+            if lead_path.exists():
+                st.image(str(lead_path), caption="Lead time vs the instantaneous detector")
+        with st.expander("View simulation metrics JSON", expanded=False):
+            st.json(sim)
+    else:
+        st.info("Run `python scripts/build_all.py` to generate the simulation metrics.")
 
     section("Drift monitoring", "PSI against the training reference · mock values")
     st.markdown(

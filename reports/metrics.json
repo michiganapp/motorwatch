@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-24T10:09:57.179390+00:00",
+  "generated_at": "2026-11-26T14:05:48.040815+00:00",
   "stage": "week2-calibrated",
   "dataset": {
     "rows": 10000,
@@ -634,5 +634,5 @@
     "AI4I labels are generated from deterministic rules, so high scores are expected.",
     "Risk bands are demo policy values, not clinical or safety limits."
   ],
-  "mlflow_run_id": "5f001efa5aea4c1c8d6dfaada3832d09"
+  "mlflow_run_id": "7f9e8a41d3834ad5892a77e7d3ab5e41"
 }
