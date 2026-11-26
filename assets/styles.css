@@ -325,14 +325,10 @@ header[data-testid="stHeader"] {
 }
 
 /* --------------------------------------------------------------- figures */
-[data-testid="stImage"] {
-  background: #f5f7fa;
-  border-radius: 14px;
-  padding: 10px;
-}
-
 [data-testid="stImage"] img {
-  border-radius: 8px;
+  background: #f5f7fa;
+  padding: 8px;
+  border-radius: 14px;
 }
 
 /* --------------------------------------------------------------- panels */

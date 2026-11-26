@@ -3,7 +3,8 @@
 A reproducible, reviewer-facing predictive-maintenance proof of concept for a
 ten-motor assembly line.
 
-**Status:** Week 1 complete — data pipeline, EDA and detection baselines.
+**Status:** Week 2 complete — calibrated detection model, validation threshold,
+SHAP explanations and local MLflow tracking.
 **Dataset:** AI4I 2020 (real, tabular, 10,000 readings, 3.39% failures).
 **Early warning:** will be demonstrated on a documented ten-motor replay simulator
 because AI4I has no timestamps. See the evidence tiers below.
@@ -19,13 +20,16 @@ because AI4I has no timestamps. See the evidence tiers below.
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 
-# 2. Build data, splits, EDA figures and baseline models
+# 2. Build data, splits, EDA figures and the calibrated model
 .venv/bin/python scripts/build_all.py
 
 # 3. Run the app
 .venv/bin/streamlit run app.py
 
-# 4. Tests and lint
+# 4. Inspect the MLflow runs (optional)
+.venv/bin/mlflow ui --backend-store-uri sqlite:///mlflow.db
+
+# 5. Tests and lint
 .venv/bin/pytest -q
 .venv/bin/ruff check .
 ```
@@ -34,8 +38,11 @@ The build writes:
 
 - `data/processed/{train,validation,test}.csv` + `split_manifest.json`
 - `reports/eda_summary.json`, `reports/metrics.json`
-- `reports/figures/*.png`
-- `models/detection_baseline.joblib`, `models/model_card.json`
+- `reports/figures/*.png` (EDA, PR/calibration, confusion matrix, SHAP, threshold)
+- `models/detection_calibrated.joblib` (calibrated HGB; the Week 1 uncalibrated
+  Random Forest is kept unchanged at `models/detection_baseline.joblib`)
+- `models/model_card.json` (data hash, git SHA, thresholds, limitations)
+- `mlflow.db` (local SQLite tracking store, git-ignored)
 
 The test split is created but **not used** until final evaluation.
 
@@ -57,22 +64,33 @@ Week 4 model integration are connected.
 
 ---
 
-## Week 1 results (validation, not test)
+## Week 2 results (validation, not test)
 
-| Model | CV PR-AUC | Validation PR-AUC | Precision | Recall | F1 | Brier |
-|---|---|---|---|---|---|---|
-| Dummy (prior) | 0.034 | 0.034 | 0.000 | 0.000 | 0.000 | 0.033 |
-| Logistic Regression | 0.476 | 0.356 | 0.170 | 0.784 | 0.279 | 0.105 |
-| **Random Forest (selected)** | **0.880 ± 0.046** | **0.881** | **0.927** | **0.745** | **0.826** | **0.010** |
-| HistGradientBoosting | 0.872 ± 0.044 | 0.924 | 0.880 | 0.863 | 0.871 | 0.009 |
+**Selected:** HistGradientBoosting + isotonic calibration.
+**Operating point:** threshold 0.658, target recall 0.80.
 
-Selected by highest CV PR-AUC, preferring the simpler model when within 0.005.
-The 0.5 threshold gives high precision but recall below the 0.80 target; Week 2
-will calibrate the model and choose a cost-sensitive threshold on validation.
+| Model | PR-AUC | Brier | Log-loss |
+|---|---|---|---|
+| Random Forest | 0.881 | 0.0097 | 0.0441 |
+| Random Forest + sigmoid | 0.878 | 0.0091 | 0.0398 |
+| Random Forest + isotonic | 0.856 | 0.0091 | 0.0504 |
+| HistGradientBoosting | 0.924 | 0.0070 | 0.0329 |
+| HistGradientBoosting + sigmoid | 0.922 | 0.0058 | 0.0291 |
+| **HistGradientBoosting + isotonic (selected)** | **0.925** | **0.0054** | **0.0260** |
+
+At the selected threshold (validation): **precision 1.000 · recall 0.863 ·
+F1 0.926 · ROC-AUC 0.990**, with 0 false positives and 7 false negatives.
+The critical band is 0.992 (high-precision, low-recall by design).
+
+Selection: highest validation PR-AUC, then lower Brier, then simpler model.
+Calibration method and thresholds are chosen on validation; the test split is
+still frozen. SHAP top features: tool wear, rotational speed, temperature
+difference, torque.
 
 **Dataset:** 10,000 rows · 339 failures (3.39%) · 0 missing · 5 failure modes.
 **Limitations:** AI4I has no timestamp; all Product IDs are unique; labels are
-generated from deterministic rules on the same sensors.
+generated from deterministic rules on the same sensors; calibration is validated
+on only 51 positive readings.
 
 ---
 
@@ -100,7 +118,7 @@ motorwatch/
 │   ├── config.py           # paths, seeds, thresholds, feature lists
 │   ├── data/               # load, validate, split
 │   ├── features/           # derived detection features
-│   ├── models/             # baseline training + evaluation
+│   ├── models/             # registry, calibration, SHAP, training
 │   ├── ui/                 # theme, charts, mock data (dashboard prototype)
 │   ├── simulation/         # ten-motor replay (Week 3)
 │   ├── alerts/             # policy + outbox (Week 5)
@@ -149,7 +167,7 @@ CC BY 4.0. See [`data/raw/README.md`](data/raw/README.md).
 
 ## Roadmap
 
-- **Week 2** — calibration, threshold selection, SHAP, MLflow, model card.
+- **Week 2 (done)** — calibration, threshold selection, SHAP, MLflow, model card.
 - **Week 3** — ten-motor simulator, early-warning model, lead-time evaluation,
   midway report.
 - **Week 4** — operations dashboard and public deployment.

@@ -1,4 +1,4 @@
-"""One-command Week 1 build: validate → split → EDA → baseline detection.
+"""One-command build: validate → split → EDA → calibrated detection model.
 
 Usage:
     python scripts/build_all.py
@@ -23,12 +23,12 @@ from src.models.train_detection import train_detection  # noqa: E402
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build MotorWatch Week 1 artifacts")
+    parser = argparse.ArgumentParser(description="Build MotorWatch artifacts")
     parser.add_argument("--skip-eda", action="store_true", help="Skip EDA figure generation")
     args = parser.parse_args()
 
     print("=" * 72)
-    print("MotorWatch — Week 1 build")
+    print("MotorWatch — build (data → EDA → calibrated model)")
     print("=" * 72)
 
     print("\n[1/4] Loading and validating AI4I 2020...")
@@ -59,7 +59,7 @@ def main() -> int:
         eda = run_eda(df)
         print(f"  {len(eda['figures'])} figures written to reports/figures/")
 
-    print("\n[4/4] Training and comparing detection baselines...")
+    print("\n[4/4] Training, calibrating and explaining the detection model...")
     metrics = train_detection(
         splits["train"],
         splits["validation"],
@@ -67,18 +67,21 @@ def main() -> int:
         manifest,
     )
     selected = metrics["selected_model"]
-    validation = metrics["validation"][selected]
+    validation = metrics["validation_at_threshold"]
+    operating = metrics["operating_point"]
     print(
         f"  selected: {selected}\n"
-        f"  validation PR-AUC {validation['pr_auc']:.3f} · "
+        f"  threshold {operating['decision_threshold']:.3f} · "
+        f"PR-AUC {validation['pr_auc']:.3f} · "
         f"ROC-AUC {validation['roc_auc']:.3f} · "
         f"precision {validation['precision']:.3f} · "
         f"recall {validation['recall']:.3f} · "
         f"F1 {validation['f1']:.3f} · "
         f"Brier {validation['brier']:.3f}"
     )
+    print(f"  critical threshold {operating['critical_threshold']:.3f}")
     print(f"\n  metrics: {METRICS_PATH.relative_to(ROOT)}")
-    print("\nWeek 1 build complete. Test set untouched.")
+    print("\nBuild complete. Test set untouched.")
     return 0
 
 

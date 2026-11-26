@@ -23,12 +23,13 @@ LOCAL_DIR = DATA_DIR / "local"
 MODELS_DIR = ROOT / "models"
 REPORTS_DIR = ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
+MLFLOW_DIR = ROOT / "mlruns"
 
 METRICS_PATH = REPORTS_DIR / "metrics.json"
 EDA_SUMMARY_PATH = REPORTS_DIR / "eda_summary.json"
 SPLIT_MANIFEST_PATH = PROCESSED_DIR / "split_manifest.json"
 MODEL_CARD_PATH = MODELS_DIR / "model_card.json"
-BASELINE_MODEL_PATH = MODELS_DIR / "detection_baseline.joblib"
+CALIBRATED_MODEL_PATH = MODELS_DIR / "detection_calibrated.joblib"
 
 # ---------------------------------------------------------------------------
 # Reproducibility
@@ -75,6 +76,17 @@ FORBIDDEN_FEATURES = [TARGET, *FAILURE_MODES, *ID_COLUMNS]
 WARNING_THRESHOLD = 0.40
 CRITICAL_THRESHOLD = 0.75
 DECISION_THRESHOLD = 0.50
+
+# Week 2 operating-point targets, chosen on the validation split.
+TARGET_RECALL = 0.80
+TARGET_CRITICAL_PRECISION = 0.98
+CRITICAL_RECALL_FLOOR = 0.50
+
+# ---------------------------------------------------------------------------
+# MLOps
+# ---------------------------------------------------------------------------
+MLFLOW_EXPERIMENT = "motorwatch-detection"
+MLFLOW_TRACKING_URI = f"sqlite:///{ROOT / 'mlflow.db'}"
 
 # ---------------------------------------------------------------------------
 # Operational constants

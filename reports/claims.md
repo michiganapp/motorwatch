@@ -23,6 +23,11 @@ column with a file path, metric key or figure number. The `Tier` column is manda
 | 11 | The retrained candidate improves PR-AUC by X and is gated by admin approval. | `reports/metrics.json:retrain.comparison` | E | Results 7.4 | ☐ |
 | 12 | 100% of agent outputs are schema-valid; sampled grounding is X%. | `reports/metrics.json:agents` | E | Results 7.5 | ☐ |
 | 13 | The reviewer can complete the 8-step demo unaided. | demo checklist | E | Results 7.6 | ☐ |
+| 14 | On validation, HGB + isotonic reaches PR-AUC 0.925 and Brier 0.0054. | `reports/metrics.json:calibration.candidates` | 1 | Results 7.1 (preliminary) | ☑ |
+| 15 | At threshold 0.658, validation precision is 1.000 and recall 0.863 (target 0.80). | `reports/metrics.json:validation_at_threshold` | 1 | Results 7.1 (preliminary) | ☑ |
+| 16 | Isotonic calibration lowers HGB Brier from 0.0070 to 0.0054 and log-loss from 0.0329 to 0.0260. | `reports/metrics.json:calibration.candidates` | 1 | Results 7.1 (preliminary) | ☑ |
+| 17 | SHAP attributes the most importance to tool wear, rotational speed and temperature difference. | `reports/metrics.json:shap.global_top`, `reports/figures/11_shap_summary.png` | 1 | Results 7.1 (preliminary) | ☑ |
+| 18 | Every build logs params, metrics and artifacts to a local MLflow run. | `reports/metrics.json:mlflow_run_id`, `mlflow.db` | E | MLOps 6.5 | ☑ |
 
 ## Rules
 

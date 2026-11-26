@@ -136,7 +136,8 @@ html_block(
       <div>
         <h3>Reviewer walkthrough</h3>
         <p>This is the styled UI prototype. Data, alerts and agent text are simulated;
-        the detection model, simulator and audit persistence arrive in Weeks 2–4.</p>
+        the calibrated detection model and its validation figures are live in
+        “Alerts &amp; MLOps”; the simulator and audit persistence arrive in Weeks 3–4.</p>
       </div>
       <div class="mw-tag">Click any motor card to open its history</div>
     </div>
@@ -371,14 +372,22 @@ with tab_mlops:
         unsafe_allow_html=True,
     )
 
-    section("Model card & held-out metrics", "Week 1 baseline · validation only")
+    section("Model card & held-out metrics", "Week 2 calibrated · validation only")
     metrics = _load_metrics()
     if metrics:
         selected = metrics["selected_model"]
-        validation = metrics["validation"][selected]
+        short_name = selected.replace("HistGradientBoosting", "HGB").replace("Random Forest", "RF")
+        validation = metrics.get("validation_at_threshold") or metrics["validation"][selected]
+        threshold = metrics.get("decision_threshold", 0.5)
+        method = metrics.get("calibration", {}).get("method", "uncalibrated")
+        critical = metrics.get("operating_point", {}).get("critical_threshold")
         metric_cards(
             [
-                {"label": "Selected model", "value": selected, "hint": "week 1 baseline"},
+                {
+                    "label": "Selected model",
+                    "value": short_name,
+                    "hint": f"{method} calibration",
+                },
                 {
                     "label": "Validation PR-AUC",
                     "value": f"{validation['pr_auc']:.3f}",
@@ -388,30 +397,57 @@ with tab_mlops:
                 {
                     "label": "Precision / recall",
                     "value": f"{validation['precision']:.2f} / {validation['recall']:.2f}",
-                    "hint": "threshold 0.50",
+                    "hint": f"threshold {threshold:.2f}",
                 },
                 {
                     "label": "Brier",
                     "value": f"{validation['brier']:.3f}",
-                    "hint": "lower is better",
+                    "hint": "calibrated · lower is better",
                 },
             ]
         )
+        if critical is not None:
+            st.caption(
+                f"Alert threshold {threshold:.3f} (target recall "
+                f"{metrics['operating_point']['target_recall']:.0%}) · "
+                f"critical band {critical:.3f}. Test split still frozen."
+            )
+
         left, right = st.columns([1, 1], gap="large")
         with left:
             pr_path = FIGURES_DIR / "06_pr_curve_validation.png"
             if pr_path.exists():
                 st.image(str(pr_path), caption="Precision–recall curve (validation)")
         with right:
+            cal_path = FIGURES_DIR / "10_calibration_validation.png"
+            if cal_path.exists():
+                st.image(str(cal_path), caption="Reliability diagram (validation)")
+
+        left, right = st.columns([1, 1], gap="large")
+        with left:
+            shap_path = FIGURES_DIR / "11_shap_summary.png"
+            if shap_path.exists():
+                st.image(str(shap_path), caption="SHAP global importance (validation)")
+        with right:
             fi_path = FIGURES_DIR / "08_feature_importance.png"
             if fi_path.exists():
                 st.image(str(fi_path), caption="Feature importance (selected model)")
+
+        left, right = st.columns([1, 1], gap="large")
+        with left:
+            local_path = FIGURES_DIR / "12_shap_local_example.png"
+            if local_path.exists():
+                st.image(str(local_path), caption="Local SHAP explanation (highest-risk reading)")
+        with right:
+            thr_path = FIGURES_DIR / "13_threshold_tradeoff.png"
+            if thr_path.exists():
+                st.image(str(thr_path), caption="Threshold trade-off (validation)")
 
         card = _load_model_card()
         with st.expander("View model card JSON", expanded=False):
             st.json(card or {"note": "Run scripts/build_all.py to generate the model card."})
     else:
-        st.info("Run `python scripts/build_all.py` to generate the Week 1 metrics.")
+        st.info("Run `python scripts/build_all.py` to generate the metrics.")
 
     section("Drift monitoring", "PSI against the training reference · mock values")
     st.markdown(
