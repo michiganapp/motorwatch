@@ -174,6 +174,7 @@ motorwatch/
 | [`docs/SPEC.md`](docs/SPEC.md) | Full specification: data, ML, simulator, dashboard, agents, MLOps, requirements, tests, risks |
 | [`docs/PLAN.md`](docs/PLAN.md) | Six-week plan, milestones, report schedule, demo plan |
 | [`docs/MIDWAY_REPORT.md`](docs/MIDWAY_REPORT.md) | Midway report outline and submission pack |
+| [`docs/MIDWAY_REPORT_DRAFT.md`](docs/MIDWAY_REPORT_DRAFT.md) | Written midway-report draft with measured results (test set still frozen) |
 | [`docs/FINAL_REPORT.md`](docs/FINAL_REPORT.md) | Full report outline and viva preparation |
 | [`docs/DECISION_LOG.md`](docs/DECISION_LOG.md) | Decisions and open questions |
 | [`docs/REVIEW.md`](docs/REVIEW.md) | Review of the original `spec-details` artifacts |
@@ -197,8 +198,8 @@ CC BY 4.0. See [`data/raw/README.md`](data/raw/README.md).
 ## Roadmap
 
 - **Week 2 (done)** — calibration, threshold selection, SHAP, MLflow, model card.
-- **Week 3 (code done)** — ten-motor simulator, early-warning model, lead-time
-  evaluation; midway report drafting next.
+- **Week 3 (done)** — ten-motor simulator, early-warning model, lead-time
+  evaluation and a midway-report draft (title page and official template pending).
 - **Week 4** — operations dashboard and public deployment.
 - **Week 5** — LangGraph agents, drift, gated retraining, hardening.
 - **Week 6** — final evaluation, full report, demo.
