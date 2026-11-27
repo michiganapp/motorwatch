@@ -15,6 +15,34 @@ AI4I has no timestamps. These results are labelled Tier 2 everywhere.
 
 ---
 
+## Interim submission (data → experimentation tracking)
+
+The interim deliverable covers data registration, EDA, data preparation and a
+tuned, MLflow-tracked model. It does **not** score the frozen test split.
+
+```bash
+.venv/bin/python scripts/register_data.py   # validate data/ai4i2020.csv, print summary
+.venv/bin/python scripts/prepare_data.py    # clean + stratified 70/15/15 splits
+.venv/bin/python scripts/tune_models.py     # grid search + MLflow + saved model
+.venv/bin/python scripts/build_interim_notebook.py  # execute notebook, export HTML
+.venv/bin/python scripts/build_report_pdf.py        # styled PDF with page numbers
+```
+
+| Deliverable | Path |
+|---|---|
+| Interim report (PDF) | `docs/Raj_MotorWatch_InterimReport.pdf` |
+| Executed notebook (HTML) | `notebooks/Raj_MotorWatch_Notebook.html` |
+| Notebook source | `notebooks/MotorWatch_Interim.ipynb` |
+| Report source | `docs/INTERIM_REPORT.md` |
+| Tuning results | `reports/tuning_results.json` |
+| Registration record | `reports/data_registration.json` |
+| Tuned model | `models/detection_tuned.joblib` |
+
+CI (`.github/workflows/ci.yml`) runs the data job, uploads the splits as the
+`motorwatch-splits` artifact, and the model job downloads them before tuning.
+
+---
+
 ## Quick start
 
 ```bash
@@ -33,10 +61,10 @@ uv pip install --python .venv/bin/python -r requirements.txt
 # 4. Run the app
 .venv/bin/streamlit run app.py
 
-# 4. Inspect the MLflow runs (optional)
+# 5. Inspect the MLflow runs (optional)
 .venv/bin/mlflow ui --backend-store-uri sqlite:///mlflow.db
 
-# 5. Tests and lint
+# 6. Tests and lint
 .venv/bin/pytest -q      # 48 tests
 .venv/bin/ruff check .
 ```

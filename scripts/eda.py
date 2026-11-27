@@ -114,6 +114,73 @@ def run_eda(df: pd.DataFrame) -> dict:
         ax.text(i, value + 60, f"{value:,}", ha="center", fontsize=9)
     figures.append(_save(fig, "05_machine_types.png"))
 
+    # 6. Bivariate: sensor readings split by failure status
+    fig, axes = plt.subplots(2, 3, figsize=(14, 7))
+    axes = axes.ravel()
+    for ax, column in zip(axes, RAW_SENSOR_FEATURES, strict=False):
+        sns.boxplot(
+            data=df,
+            x=TARGET,
+            y=column,
+            hue=TARGET,
+            palette={0: "#22c55e", 1: "#ef4444"},
+            legend=False,
+            showfliers=False,
+            ax=ax,
+        )
+        ax.set_xticks([0, 1], ["Healthy", "Failure"])
+        ax.set_xlabel("")
+        ax.set_title(column, fontsize=10)
+    axes[-1].axis("off")
+    fig.suptitle("Sensor readings by failure status (bivariate)", fontsize=13)
+    figures.append(_save(fig, "17_sensor_by_failure.png"))
+
+    # 7. Bivariate: failure rate by machine type
+    rate = df.groupby("Type", observed=True)[TARGET].agg(["mean", "count"]).reindex(
+        ["L", "M", "H"]
+    )
+    fig, ax = plt.subplots(figsize=(6, 4))
+    bars = ax.bar(rate.index, rate["mean"] * 100, color="#6366f1")
+    ax.set_xlabel("Machine type")
+    ax.set_ylabel("Failure rate (%)")
+    ax.set_title("Failure rate by machine type")
+    for bar, (_, row) in zip(bars, rate.iterrows(), strict=True):
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 0.12,
+            f"{row['mean']:.2%}\n(n={int(row['count']):,})",
+            ha="center",
+            fontsize=9,
+        )
+    ax.set_ylim(0, rate["mean"].max() * 100 * 1.25)
+    figures.append(_save(fig, "18_failure_rate_by_type.png"))
+
+    # 8. Multivariate: standardised sensor profile per failure mode
+    z = (df[RAW_SENSOR_FEATURES] - df[RAW_SENSOR_FEATURES].mean()) / df[
+        RAW_SENSOR_FEATURES
+    ].std()
+    profile = pd.DataFrame(
+        {
+            mode: z[df[mode].astype(bool)].mean()
+            for mode in FAILURE_MODES
+            if df[mode].astype(bool).any()
+        }
+    )
+    fig, ax = plt.subplots(figsize=(8, 5))
+    sns.heatmap(
+        profile,
+        annot=True,
+        fmt=".2f",
+        cmap="vlag",
+        center=0,
+        cbar_kws={"label": "mean z-score versus fleet", "shrink": 0.8},
+        ax=ax,
+    )
+    ax.set_title("Standardised sensor profile by failure mode (multivariate)")
+    ax.set_xlabel("Failure mode")
+    ax.set_ylabel("")
+    figures.append(_save(fig, "19_sensor_profile_by_mode.png"))
+
     summary = {
         "rows": int(len(df)),
         "failure_count": int(df[TARGET].sum()),

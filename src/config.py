@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 # Paths
 # ---------------------------------------------------------------------------
 DATA_DIR = ROOT / "data"
+# Canonical registered dataset location required by the interim rubric.
+DATASET_PATH = DATA_DIR / "ai4i2020.csv"
+# Archived copy of the original download, kept for provenance.
 RAW_DATA = DATA_DIR / "raw" / "ai4i2020.csv"
 PROCESSED_DIR = DATA_DIR / "processed"
 REFERENCE_DIR = DATA_DIR / "reference"
@@ -30,6 +33,9 @@ EDA_SUMMARY_PATH = REPORTS_DIR / "eda_summary.json"
 SPLIT_MANIFEST_PATH = PROCESSED_DIR / "split_manifest.json"
 MODEL_CARD_PATH = MODELS_DIR / "model_card.json"
 CALIBRATED_MODEL_PATH = MODELS_DIR / "detection_calibrated.joblib"
+TUNED_MODEL_PATH = MODELS_DIR / "detection_tuned.joblib"
+TUNING_RESULTS_PATH = REPORTS_DIR / "tuning_results.json"
+DATA_REGISTRATION_PATH = REPORTS_DIR / "data_registration.json"
 SIM_METRICS_PATH = REPORTS_DIR / "simulation_metrics.json"
 FINAL_METRICS_PATH = REPORTS_DIR / "final_metrics.json"
 SIM_READINGS_PATH = PROCESSED_DIR / "simulated_readings.parquet"

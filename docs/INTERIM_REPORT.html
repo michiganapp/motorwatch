@@ -1,0 +1,1466 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<base href="file:///Users/raj/apps/dr/motorwatch/">
+<title>MotorWatch — Interim Project Report</title>
+<style>
+@page {
+  size: A4;
+  margin: 16mm 18mm 18mm 18mm;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 10.2pt;
+  line-height: 1.52;
+  color: #1f2937;
+  margin: 0;
+  -webkit-print-color-adjust: exact;
+}
+h1, h2, h3, h4 { color: #0f2a44; line-height: 1.25; }
+h1 { font-size: 22pt; margin: 0 0 8px; }
+h2 {
+  font-size: 15pt;
+  margin: 22px 0 10px;
+  padding-bottom: 5px;
+  border-bottom: 2px solid #dbe4ee;
+  page-break-after: avoid;
+}
+h3 { font-size: 12pt; margin: 16px 0 6px; page-break-after: avoid; }
+h4 { font-size: 10.8pt; margin: 12px 0 4px; }
+p { margin: 0 0 8px; text-align: justify; }
+ul, ol { margin: 0 0 9px 0; padding-left: 20px; }
+li { margin-bottom: 3px; }
+strong { color: #0f2a44; }
+a { color: #1d4ed8; text-decoration: none; }
+code {
+  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 8.8pt;
+  background: #f1f5f9;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+pre {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  page-break-inside: avoid;
+}
+pre code { background: none; padding: 0; font-size: 7.6pt; line-height: 1.35; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0 12px;
+  font-size: 8.9pt;
+  page-break-inside: avoid;
+}
+th {
+  background: #0f2a44;
+  color: #ffffff;
+  text-align: left;
+  padding: 6px 7px;
+  font-weight: 600;
+}
+td { border: 1px solid #d7e0ea; padding: 5px 7px; vertical-align: top; }
+tr:nth-child(even) td { background: #f6f9fc; }
+figure {
+  margin: 10px 0 14px;
+  page-break-inside: avoid;
+  text-align: center;
+}
+figure img {
+  max-width: 100%;
+  max-height: 190mm;
+  display: block;
+  margin: 0 auto 6px;
+  border: 1px solid #e2e8f0;
+}
+figcaption {
+  font-size: 8.8pt;
+  color: #4b5563;
+  text-align: left;
+  line-height: 1.4;
+}
+.page-break { page-break-after: always; height: 0; }
+.keep { page-break-inside: avoid; }
+.cover {
+  min-height: 245mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+  border-top: 10px solid #0f2a44;
+  padding-top: 30mm;
+}
+.cover h1 { font-size: 40pt; letter-spacing: -0.5px; margin-bottom: 4px; }
+.cover h2 { border: none; font-size: 20pt; color: #1d4ed8; margin: 0 0 18px; }
+.cover h3 {
+  font-size: 13pt;
+  font-weight: 500;
+  color: #374151;
+  max-width: 150mm;
+  line-height: 1.45;
+  margin-bottom: 30mm;
+}
+.cover p { font-size: 10.5pt; margin: 2px 0; text-align: left; }
+.cover strong { color: #0f2a44; }
+</style>
+</head><body><div class="cover">
+<h1>MotorWatch</h1>
+<h2>Interim Project Report</h2>
+<h3>Predictive maintenance on the AI4I 2020 dataset: data registration, exploratory analysis, preparation and model experimentation</h3>
+<p><strong>Learner:</strong> Raj</p>
+<p><strong>Programme / cohort:</strong> [to be completed]</p>
+<p><strong>Date:</strong> 27 November 2026</p>
+<p><strong>Repository:</strong> [repository URL]</p>
+<p><strong>Scope of this report:</strong> data registration → exploratory data analysis → data preparation → model building with experimentation tracking. Test-set evaluation and early-warning work are reserved for the final report.</p>
+</div>
+<div class="page-break"></div>
+<h2>Executive summary</h2>
+<p>Unplanned motor failure is expensive because it stops production and often
+destroys tooling and stock. A plant team needs to know two things: which readings
+look like a failure, and how much it costs to be wrong in each direction.
+MotorWatch is a reproducible pipeline that addresses the first question on the
+public AI4I 2020 dataset and sets up the measurement discipline needed for the
+second.</p>
+<p>This interim submission covers the four rubric areas up to experimentation
+tracking. The dataset is registered in <code>data/ai4i2020.csv</code> and validated by a
+script that fails loudly on a missing column or implausible value. Exploratory
+analysis shows a 3.39% failure prevalence, a clear association between torque
+and tool wear and the failure flag, and a much higher failure rate in the top
+tool-wear quartile (6.9%) than in the lower three (about 2.2% each). The cleaned
+data is split 70/15/15 and persisted with per-split SHA-256 hashes; CI publishes
+the splits as a workflow artifact for the model job.</p>
+<p>Three approved tree ensembles were tuned with a stratified 3-fold grid search on
+the training split and ranked on validation. HistGradientBoosting achieved the
+best validation PR-AUC (0.9257), narrowly ahead of Gradient Boosting (0.9237),
+with Random Forest at 0.8780. The selected model is saved to
+<code>models/detection_tuned.joblib</code>. The production artefact adds isotonic
+calibration and a validation-chosen threshold, reaching PR-AUC 0.9251, precision
+1.00, recall 0.863 and Brier 0.0054 on validation. Every tuned parameter, cross
+validation score and validation metric is logged to MLflow.</p>
+<p>The main limitation is evidential, not technical: AI4I's failure labels are
+generated from deterministic rules on the same sensors, so a high PR-AUC is
+expected and does not demonstrate field performance. The dataset also has no
+timestamp, so this phase cannot support a lead-time claim. Both points shape the
+final phase, which uses a documented simulator and labels every result by
+evidence tier.</p>
+<div class="page-break"></div>
+<h2>Contents</h2>
+<ol>
+<li>Business problem and objectives</li>
+<li>Data registration</li>
+<li>Exploratory data analysis</li>
+<li>Data preparation</li>
+<li>Model building with experimentation tracking</li>
+<li>Business implications and recommendations</li>
+<li>Limitations and risks</li>
+<li>Conclusion and next steps</li>
+<li>References
+- Appendix A — Reproduction commands
+- Appendix B — Full tuning grids and fold scores
+- Appendix C — Source code listings
+- Appendix D — Rubric traceability</li>
+</ol>
+<div class="page-break"></div>
+<h2>1. Business problem and objectives</h2>
+<p>A ten-motor assembly line loses output whenever a motor fails unexpectedly. The
+cost has three parts: lost production during the stop, the repair or replacement
+itself, and secondary damage when a failure is detected late. A model that
+misses a failure (false negative) leaves the line running into a breakdown. A
+model that raises too many false alarms (false positives) consumes inspection
+time and eventually trains operators to ignore alerts. The operating point is
+therefore a business choice, not a purely statistical one.</p>
+<p>The interim objective is to build the evidence base for that choice:</p>
+<ul>
+<li><strong>O1 — Trustworthy data.</strong> Register the dataset once, validate its schema and
+  ranges, and record provenance.</li>
+<li><strong>O2 — Understand the failure signal.</strong> Describe the data and connect sensor
+  behaviour to failure modes in business language.</li>
+<li><strong>O3 — Reproducible preparation.</strong> Clean the data, split it without leakage,
+  and persist the splits as a pipeline artifact.</li>
+<li><strong>O4 — Tuned, tracked model.</strong> Define and tune candidate models, log every
+  parameter and metric, and save the best model for the pipeline.</li>
+</ul>
+<p>The interim report deliberately stops at experimentation tracking. Test-set
+evaluation, calibration curves on unseen data, alerting and deployment belong to
+the final submission.</p>
+<p><strong>Success criteria used here.</strong> All registration checks pass; every rubric
+section has a numbered figure or table; the model comparison is reproducible
+from a fixed seed; and every reported number can be regenerated by one command.</p>
+<div class="page-break"></div>
+<h2>2. Data registration</h2>
+<h3>2.1 Methodology</h3>
+<p>The AI4I 2020 Predictive Maintenance dataset (Matzka, 2020) is stored once at
+<code>data/ai4i2020.csv</code> in the repository. <code>scripts/register_data.py</code> performs a
+hard validation before any analysis:</p>
+<ol>
+<li>Load the CSV and normalise the byte-order mark on the first header.</li>
+<li>Check that all 14 expected columns are present and that column names are
+   unique.</li>
+<li>Check dtypes, absence of nulls, and that the target and five failure-mode
+   flags are binary.</li>
+<li>Check that machine types are limited to L, M and H.</li>
+<li>Check each sensor against the ranges published with the dataset.</li>
+<li>Check that failure prevalence is plausible (between 0% and 20%).</li>
+<li>Print the schema and a statistical summary, and write the same record to
+   <code>reports/data_registration.json</code> with the file's SHA-256 hash.</li>
+</ol>
+<p>The script exits with a non-zero status on failure, so CI stops rather than
+training on a corrupt file.</p>
+<div class="keep"><p><strong>Table 1. Registered dataset schema (10,000 rows).</strong></p><table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UDI</td>
+<td>integer</td>
+<td>Row key (not a model feature)</td>
+</tr>
+<tr>
+<td>Product ID</td>
+<td>text</td>
+<td>Unique product label (dropped before modelling)</td>
+</tr>
+<tr>
+<td>Type</td>
+<td>category</td>
+<td>Machine quality variant: L, M, H</td>
+</tr>
+<tr>
+<td>Air temperature [K]</td>
+<td>float</td>
+<td>Sensor</td>
+</tr>
+<tr>
+<td>Process temperature [K]</td>
+<td>float</td>
+<td>Sensor</td>
+</tr>
+<tr>
+<td>Rotational speed [rpm]</td>
+<td>float</td>
+<td>Sensor</td>
+</tr>
+<tr>
+<td>Torque [Nm]</td>
+<td>float</td>
+<td>Sensor</td>
+</tr>
+<tr>
+<td>Tool wear [min]</td>
+<td>float</td>
+<td>Sensor</td>
+</tr>
+<tr>
+<td>Machine failure</td>
+<td>binary</td>
+<td>Target</td>
+</tr>
+<tr>
+<td>TWF, HDF, PWF, OSF, RNF</td>
+<td>binary</td>
+<td>Failure-mode flags (not model features)</td>
+</tr>
+</tbody>
+</table></div>
+
+<div class="keep"><p><strong>Table 2. Registration checks and outcomes.</strong></p><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dataset present at the registered path</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>All 14 expected columns present</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>No duplicate column names</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>No missing values</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Target and failure-mode flags binary</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td h="" l_="" m_="">Machine types in</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Sensor values within documented ranges</td>
+<td>Pass</td>
+</tr>
+<tr>
+<td>Failure prevalence between 0% and 20%</td>
+<td>Pass</td>
+</tr>
+</tbody>
+</table></div>
+
+<h3>2.2 Data overview</h3>
+<p>The registered file contains <strong>10,000 readings and 14 columns</strong>, with <strong>339
+failures (3.39%)</strong> — a class ratio of roughly <strong>1:28</strong>. There are <strong>no missing
+values</strong>. Machine types are L (6,000), M (2,997) and H (1,003). Failure modes
+are TWF 46, HDF 115, PWF 95, OSF 98 and RNF 19; modes can co-occur, so they do
+not sum to the 339 failure rows. The file hash and size (509.8 KB) are recorded
+in the registration JSON.</p>
+<div class="keep"><p><strong>Table 3. Sensor summary across all readings.</strong></p><table>
+<thead>
+<tr>
+<th>Sensor</th>
+<th>Min</th>
+<th>Mean</th>
+<th>Max</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Air temperature (K)</td>
+<td>295.3</td>
+<td>300.0</td>
+<td>304.5</td>
+</tr>
+<tr>
+<td>Process temperature (K)</td>
+<td>305.7</td>
+<td>310.0</td>
+<td>313.8</td>
+</tr>
+<tr>
+<td>Rotational speed (rpm)</td>
+<td>1,168</td>
+<td>1,539</td>
+<td>2,886</td>
+</tr>
+<tr>
+<td>Torque (Nm)</td>
+<td>3.8</td>
+<td>40.0</td>
+<td>76.6</td>
+</tr>
+<tr>
+<td>Tool wear (min)</td>
+<td>0</td>
+<td>108</td>
+<td>253</td>
+</tr>
+</tbody>
+</table></div>
+
+<p><strong>Business reading.</strong> The ranges are physically plausible for a small industrial
+motor, and the failure rate is low enough that a "never fails" rule would be
+96.6% accurate while being useless. Accuracy is therefore rejected as the
+headline metric in favour of precision–recall analysis.</p>
+<div class="page-break"></div>
+<h2>3. Exploratory data analysis</h2>
+<h3>3.1 Methodology</h3>
+<p>The analysis proceeds in three layers. <strong>Univariate</strong> views describe each
+variable alone: class balance and sensor distributions. <strong>Bivariate</strong> views
+compare sensors with the failure flag and with machine type. <strong>Multivariate</strong>
+views use a correlation matrix and standardised sensor profiles per failure mode.
+All figures are generated from the registered CSV at 200 dpi and saved to
+<code>reports/figures/</code>, so the report and notebook reference the same images.</p>
+<h3>3.2 Univariate analysis</h3>
+<figure>
+<img alt="Class balance" src="reports/figures/01_class_balance.png"/>
+<figcaption><strong>Figure 1.</strong> Class balance. Only 339 of 10,000 readings are failures, so the classes are highly imbalanced.</figcaption>
+</figure>
+<figure>
+<img alt="Sensor distributions by failure status" src="reports/figures/02_sensor_distributions.png"/>
+<figcaption><strong>Figure 2.</strong> Sensor distributions split by failure status. Failure readings shift toward higher torque and much higher tool wear.</figcaption>
+</figure>
+<p>The sensors are roughly bell-shaped with mild skew. Rotational speed is
+right-skewed, and tool wear is broad because it accumulates across a tool's
+life. Failure readings concentrate at the upper end of torque and tool wear.
+This is the first signal that a tree-based model will find the problem easier
+than a linear one: the risk rises non-linearly and interacts with load.</p>
+<h3>3.3 Bivariate analysis</h3>
+<figure>
+<img alt="Sensor readings by failure status" src="reports/figures/17_sensor_by_failure.png"/>
+<figcaption><strong>Figure 3.</strong> Sensor readings by failure status. Median torque is 53.7 Nm for failures versus 39.9 Nm for healthy readings; median tool wear is 165 versus 107 minutes.</figcaption>
+</figure>
+<figure>
+<img alt="Failure rate by machine type" src="reports/figures/18_failure_rate_by_type.png"/>
+<figcaption><strong>Figure 4.</strong> Failure rate by machine type: L 3.92%, M 2.77%, H 2.09%. Type is a useful control variable but not a simple risk ranking.</figcaption>
+</figure>
+<p>Two bivariate patterns stand out. First, torque separates failures from healthy
+readings more cleanly than temperature. Second, the risk is concentrated in the
+top tool-wear quartile: <strong>6.9%</strong> of readings with wear above 162 minutes fail,
+compared with about <strong>2.2%</strong> in each of the lower three quartiles. This is a
+directly actionable maintenance insight: wear-based inspection intervals matter
+more than a blanket time-based schedule.</p>
+<h3>3.4 Multivariate analysis</h3>
+<figure>
+<img alt="Correlation matrix" src="reports/figures/03_correlation_heatmap.png"/>
+<figcaption><strong>Figure 5.</strong> Correlation matrix of sensors, target and failure modes. Correlations with failure are modest individually (torque 0.19, wear 0.11), which is why a multivariate model is needed.</figcaption>
+</figure>
+<figure>
+<img alt="Standardised sensor profile by failure mode" src="reports/figures/19_sensor_profile_by_mode.png"/>
+<figcaption><strong>Figure 6.</strong> Mean standardised sensor profile for each failure mode. HDF shows a compressed temperature difference; OSF and PWF are dominated by load and speed.</figcaption>
+</figure>
+<p>Individually, no sensor correlates strongly with failure (the largest is torque
+at r = 0.19). The signal is therefore in the combination: high torque at high
+wear, a narrow process–air temperature gap, or power outside the safe band. The
+per-mode profile confirms that different failure mechanisms leave different
+sensor signatures, which justifies keeping all five raw sensors plus derived
+physical quantities.</p>
+<h3>3.5 Insights and business implications</h3>
+<ol>
+<li><strong>Imbalance drives metric choice.</strong> At 3.39% prevalence, accuracy rewards
+   inaction. PR-AUC, recall at a chosen precision, and the confusion matrix are
+   the metrics that map to business cost.</li>
+<li><strong>Wear and load are the main levers.</strong> The top wear quartile fails at
+   <strong>6.9%</strong>, roughly three times the rate of the lower three quartiles (about
+   2.2% each). A maintenance policy that inspects or replaces tools before 162
+   minutes of wear attacks the largest single risk pool.</li>
+<li><strong>Temperature difference is a separate mechanism.</strong> HDF readings show a
+   compressed process–air gap, so temperature should not be discarded as
+   "noise" simply because its marginal correlation is small.</li>
+<li><strong>Type is a control, not a verdict.</strong> The L variant fails most often in this
+   sample. Assuming the heaviest machine is riskiest would misallocate
+   inspection effort.</li>
+<li><strong>There is no time dimension.</strong> All Product IDs are unique and there is no
+   timestamp. The data supports detection — "does this reading look like a
+   failure?" — but not lead time. Any claim to predict failure hours ahead would
+   be unsupported by this dataset.</li>
+</ol>
+<div class="page-break"></div>
+<h2>4. Data preparation</h2>
+<h3>4.1 Methodology</h3>
+<p><code>scripts/prepare_data.py</code> loads the registered CSV, validates it again, drops
+<code>Product ID</code>, and creates a stratified 70/15/15 split with seed 42. Stratification
+preserves the 3.39% failure rate in every split. The three CSVs and a manifest
+are written to <code>data/processed/</code>. The manifest records row counts, failure
+counts and a SHA-256 hash of the sorted UDI list for each split; the hash lets
+the final evaluation prove the test set was not altered.</p>
+<p><code>UDI</code> is kept as a row key because the manifest hashes it. It is not a model
+feature, and a leakage test fails the build if any identifier, target or
+failure-mode column reaches the feature matrix.</p>
+<h3>4.2 Cleaning decisions</h3>
+<div class="keep"><p><strong>Table 4. Column treatment.</strong></p><table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Treatment</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Product ID</td>
+<td>Dropped</td>
+<td>Unique label; no sensor signal, risk of identity leakage</td>
+</tr>
+<tr>
+<td>UDI</td>
+<td>Kept as key, excluded from features</td>
+<td>Frozen-split verification</td>
+</tr>
+<tr>
+<td>Machine failure</td>
+<td>Target</td>
+<td>Never a feature</td>
+</tr>
+<tr>
+<td>TWF–RNF</td>
+<td>Excluded from features</td>
+<td>They are labels, not observations available at inference</td>
+</tr>
+<tr>
+<td>Raw sensors + Type</td>
+<td>Kept</td>
+<td>Direct measurements and machine variant</td>
+</tr>
+<tr>
+<td>Derived quantities</td>
+<td>Added</td>
+<td>Temperature difference, power, wear–torque, rpm–torque, wear ratio</td>
+</tr>
+</tbody>
+</table></div>
+
+<div class="keep"><p><strong>Table 5. Engineered features.</strong></p><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Formula</th>
+<th>Physical meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>temp_diff_k</td>
+<td>Process − Air temperature</td>
+<td>Heat dissipation margin</td>
+</tr>
+<tr>
+<td>power_w</td>
+<td>Torque × 2π × rpm / 60</td>
+<td>Mechanical power</td>
+</tr>
+<tr>
+<td>wear_torque</td>
+<td>Tool wear × Torque</td>
+<td>Accumulated load on the tool</td>
+</tr>
+<tr>
+<td>rpm_torque</td>
+<td>rpm × Torque</td>
+<td>Operating-point load</td>
+</tr>
+<tr>
+<td>wear_ratio</td>
+<td>Tool wear / 240</td>
+<td>Normalised life consumed</td>
+</tr>
+<tr>
+<td>type_L / type_M / type_H</td>
+<td>One-hot of Type</td>
+<td>Machine variant</td>
+</tr>
+</tbody>
+</table></div>
+
+<h3>4.3 Splits and workflow artifact</h3>
+<div class="keep"><p><strong>Table 6. Persisted splits.</strong></p><table>
+<thead>
+<tr>
+<th>Split</th>
+<th>Rows</th>
+<th>Share</th>
+<th>Failures</th>
+<th>Failure rate</th>
+<th>SHA-256 (prefix)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Train</td>
+<td>7,000</td>
+<td>70%</td>
+<td>237</td>
+<td>3.39%</td>
+<td>66fbb566a127</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td>1,500</td>
+<td>15%</td>
+<td>51</td>
+<td>3.40%</td>
+<td>d8d023d90be3</td>
+</tr>
+<tr>
+<td>Test</td>
+<td>1,500</td>
+<td>15%</td>
+<td>51</td>
+<td>3.40%</td>
+<td>588cae31c72f</td>
+</tr>
+</tbody>
+</table></div>
+
+<p>In CI, the <code>data</code> job runs registration and preparation and uploads
+<code>train.csv</code>, <code>validation.csv</code>, <code>test.csv</code> and <code>split_manifest.json</code> as the
+<code>motorwatch-splits</code> artifact (14-day retention). The <code>model</code> job downloads that
+artifact, tunes and evaluates the model, and uploads
+<code>models/detection_tuned.joblib</code> and <code>reports/tuning_results.json</code> as
+<code>motorwatch-model</code>. This is the "workflow artifact" hand-off required by the
+rubric; locally the same files are read from <code>data/processed/</code>.</p>
+<p><strong>Why three splits, not two.</strong> The rubric asks for train and test. A validation
+split is added so that model and threshold choices never touch the test set. The
+test split is scored once, in the final phase. This is a stronger version of the
+requirement, not a departure from it.</p>
+<div class="page-break"></div>
+<h2>5. Model building with experimentation tracking</h2>
+<h3>5.1 Methodology</h3>
+<p>The model job reloads train and validation from the persisted artifact and
+builds the 13-feature matrix described above. Three tree ensembles from the
+approved list are tuned with <code>GridSearchCV</code>:</p>
+<ul>
+<li><strong>Random Forest</strong> — bagging, robust to scaling, good baseline.</li>
+<li><strong>Gradient Boosting</strong> — classical boosted trees, strong on small tabular data.</li>
+<li><strong>HistGradientBoosting</strong> — histogram-based boosting, fast and handles
+  non-linearities with less tuning.</li>
+</ul>
+<p>Each search uses stratified 3-fold cross-validation on the training split and
+selects by <strong>average precision (PR-AUC)</strong>, the appropriate score under class
+imbalance. The best configuration per family is refitted on the full training
+split and scored once on validation. The overall winner is chosen by validation
+PR-AUC with Brier score as a tie-breaker, then saved with joblib. Every tuned
+parameter, fold score and validation metric is written to MLflow.</p>
+<div class="keep"><p><strong>Table 7. Tuning grids.</strong></p><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Parameters searched</th>
+<th>Values</th>
+<th>Candidates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Random Forest</td>
+<td>n_estimators, max_depth, min_samples_leaf</td>
+<td>200/400; None/12; 1/2</td>
+<td>8</td>
+</tr>
+<tr>
+<td>Gradient Boosting</td>
+<td>n_estimators, learning_rate, max_depth</td>
+<td>150/300; 0.03/0.08; 2/3</td>
+<td>8</td>
+</tr>
+<tr>
+<td>HistGradientBoosting</td>
+<td>learning_rate, max_iter, max_leaf_nodes</td>
+<td>0.03/0.08; 200/400; 15/31</td>
+<td>8</td>
+</tr>
+</tbody>
+</table></div>
+
+<h3>5.2 Cross-validation and validation results</h3>
+<div class="keep"><p><strong>Table 8. Tuned results (3-fold CV on train; single pass on validation).</strong></p><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Candidates</th>
+<th>CV PR-AUC</th>
+<th>CV std</th>
+<th>Validation PR-AUC</th>
+<th>Validation ROC-AUC</th>
+<th>Validation Brier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HistGradientBoosting</td>
+<td>8</td>
+<td>0.8764</td>
+<td>0.0402</td>
+<td><strong>0.9257</strong></td>
+<td>0.9878</td>
+<td>0.0089</td>
+</tr>
+<tr>
+<td>Gradient Boosting</td>
+<td>8</td>
+<td>0.9028</td>
+<td>0.0250</td>
+<td>0.9237</td>
+<td>0.9827</td>
+<td><strong>0.0062</strong></td>
+</tr>
+<tr>
+<td>Random Forest</td>
+<td>8</td>
+<td>0.8874</td>
+<td>0.0410</td>
+<td>0.8780</td>
+<td>0.9806</td>
+<td>0.0105</td>
+</tr>
+</tbody>
+</table></div>
+
+<figure>
+<img alt="Tuned model comparison" src="reports/figures/20_tuning_comparison.png"/>
+<figcaption><strong>Figure 7.</strong> Cross-validated and validation PR-AUC for the three tuned families. HistGradientBoosting and Gradient Boosting are close; Random Forest trails.</figcaption>
+</figure>
+<p>The cross-validation ranking differs from the validation ranking: Gradient
+Boosting has the best CV score, while HistGradientBoosting wins on the single
+validation split. The gap between them is 0.002 PR-AUC, well inside the fold
+variation (standard deviations of 0.025–0.040). This is reported rather than
+hidden: with 51 validation positives, a 0.2-point difference is not a reliable
+ordering. The tie-break used Brier score, where Gradient Boosting is better
+(0.0062 versus 0.0089).</p>
+<div class="keep"><p><strong>Table 9. Selected configurations.</strong></p><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Selected parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HistGradientBoosting</td>
+<td>learning_rate 0.03, max_iter 400, max_leaf_nodes 15</td>
+</tr>
+<tr>
+<td>Gradient Boosting</td>
+<td>learning_rate 0.03, max_depth 3, n_estimators 150</td>
+</tr>
+<tr>
+<td>Random Forest</td>
+<td>max_depth 12, min_samples_leaf 2, n_estimators 200</td>
+</tr>
+</tbody>
+</table></div>
+
+<h3>5.3 Validation performance of the selected model</h3>
+<figure>
+<img alt="Precision-recall curve" src="reports/figures/21_tuned_pr_curve.png"/>
+<figcaption><strong>Figure 8.</strong> Precision–recall curve for the tuned HistGradientBoosting model on validation (AP = 0.9257). The dashed line is the 3.4% prevalence baseline.</figcaption>
+</figure>
+<figure>
+<img alt="Confusion matrix" src="reports/figures/22_tuned_confusion.png"/>
+<figcaption><strong>Figure 9.</strong> Confusion matrix at a default 0.5 probability cut-off. The default is not the operating point; threshold selection is a business decision.</figcaption>
+</figure>
+<figure>
+<img alt="Calibration on validation" src="reports/figures/23_tuned_calibration.png"/>
+<figcaption><strong>Figure 10.</strong> Calibration of the uncalibrated tuned model (Brier 0.0089). The production artefact adds isotonic calibration, improving Brier to 0.0054.</figcaption>
+</figure>
+<figure>
+<img alt="Permutation importance" src="reports/figures/24_tuned_importance.png"/>
+<figcaption><strong>Figure 11.</strong> Permutation importance on validation. Rotational speed, the temperature difference and mechanical power dominate, with wear–torque load fourth — the signal is multivariate, not a single-sensor rule.</figcaption>
+</figure>
+<p>The tuned model ranks failures well, but its raw probabilities are not yet
+reliable enough for an alerting policy. That is why the production artefact
+wraps the same model family in isotonic calibration and chooses an operating
+threshold from validation:</p>
+<div class="keep"><p><strong>Table 10. Production artefact on the validation split (threshold 0.658).</strong></p><table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-AUC</td>
+<td>0.9251</td>
+</tr>
+<tr>
+<td>ROC-AUC</td>
+<td>0.9898</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>Recall</td>
+<td>0.863</td>
+</tr>
+<tr>
+<td>F1</td>
+<td>0.926</td>
+</tr>
+<tr>
+<td>Brier</td>
+<td>0.0054</td>
+</tr>
+<tr>
+<td>Log-loss</td>
+<td>0.0260</td>
+</tr>
+<tr>
+<td>Confusion matrix</td>
+<td>TN 1,449 · FP 0 · FN 7 · TP 44</td>
+</tr>
+</tbody>
+</table></div>
+
+<p>The threshold is the lowest value that reaches recall ≥ 0.80 at the best
+available precision. On validation that yields no false positives and seven
+missed failures out of 51. A zero-false-positive policy is attractive for a
+demo but may be too conservative in a plant where a missed failure is far more
+expensive than an inspection; the final report will present the full trade-off
+curve.</p>
+<h3>5.4 Experiment tracking evidence</h3>
+<p>Each tuning run is recorded in the local MLflow store (<code>mlflow.db</code>, SQLite).</p>
+<div class="keep"><p><strong>Table 11. MLflow evidence for the interim runs.</strong></p><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Experiment</td>
+<td>motorwatch-detection</td>
+</tr>
+<tr>
+<td>Tuning run (pipeline)</td>
+<td>35b14231c9c74395878eaae7af4185df</td>
+</tr>
+<tr>
+<td>Notebook run (latest)</td>
+<td>8259b4a3dd3b44049d0442021c97be60</td>
+</tr>
+<tr>
+<td>Logged parameters</td>
+<td>best_learning_rate, best_max_iter, best_max_leaf_nodes, selected_model, cv_folds, candidates_evaluated, features, train_rows</td>
+</tr>
+<tr>
+<td>Logged metrics</td>
+<td>per-family CV PR-AUC and validation PR-AUC/Brier; best validation PR-AUC/ROC-AUC/Brier</td>
+</tr>
+<tr>
+<td>Artefacts</td>
+<td><code>models/detection_tuned.joblib</code>, <code>reports/tuning_results.json</code></td>
+</tr>
+</tbody>
+</table></div>
+
+<p>The notebook reproduces the tracking step and prints a table of recent runs, so
+a reviewer can confirm that parameters and metrics are stored rather than
+hard-coded in the report. The full parameter grids and per-fold scores are in
+Appendix B.</p>
+<div class="page-break"></div>
+<h2>6. Business implications and recommendations</h2>
+<ol>
+<li><strong>Adopt PR-AUC and cost-weighted recall as the reporting standard.</strong> Accuracy
+   is misleading at 3.39% prevalence. The team should agree a target such as
+   "recall ≥ 0.80 with precision ≥ 0.60" and report performance against it.</li>
+<li><strong>Use tool wear as the first maintenance lever.</strong> The top wear quartile fails
+   at 6.9% versus about 2.2% below it. Bringing forward tool changes in that band
+   is cheaper than modelling every sensor equally.</li>
+<li><strong>Do not deploy the default 0.5 threshold.</strong> The operating point must be
+   chosen from the cost of a missed failure versus an unnecessary inspection.
+   The validation-selected threshold (0.658) is a defensible starting point, not
+   a universal answer.</li>
+<li><strong>Keep the model as a decision aid, not an autonomous controller.</strong> It ranks
+   risk; a human still schedules maintenance. The cost asymmetry and the small
+   validation sample make full automation unjustified.</li>
+<li><strong>Treat type as a control variable.</strong> The L variant fails most often in this
+   sample. Inspection plans should be set from observed rates, not from an
+   assumption that the heaviest machine is riskiest.</li>
+</ol>
+<div class="page-break"></div>
+<h2>7. Limitations and risks</h2>
+<ol>
+<li><strong>Rule-generated labels.</strong> AI4I's failure flags are produced by deterministic
+   rules on the same sensors the model sees. High PR-AUC is expected and is not
+   evidence of field performance.</li>
+<li><strong>No time dimension.</strong> There is no timestamp and every Product ID is unique.
+   This phase cannot support a lead-time or remaining-useful-life claim.</li>
+<li><strong>Small positive count.</strong> The validation split has 51 failures. A single
+   reading moves recall by about two percentage points, and the difference
+   between the top two models is inside fold noise.</li>
+<li><strong>Single dataset and single split.</strong> No external validation was performed.
+   The stratified split prevents leakage but cannot test transportability to
+   another plant.</li>
+<li><strong>Class imbalance is handled implicitly.</strong> No resampling was applied; class
+   weights are used in the tree ensembles. Other sampling strategies were not
+   explored and remain a possible improvement.</li>
+<li><strong>Uncalibrated ranking versus calibrated probability.</strong> The tuned model is
+   well ranked but its raw scores need calibration before they can drive
+   thresholds. The production artefact adds isotonic calibration.</li>
+<li><strong>Test set not yet scored.</strong> By design. Any test number in this report would
+   be a leakage of the final evaluation.</li>
+</ol>
+<div class="page-break"></div>
+<h2>8. Conclusion and next steps</h2>
+<p>The interim pipeline meets the four rubric areas end to end. Data is registered
+and validated from a single canonical path; the exploratory analysis identifies
+wear, torque and temperature difference as the actionable signals; preparation
+is reproducible and published as a workflow artifact; and three models are
+tuned, tracked and compared with a saved winner.</p>
+<p>The honest conclusion is that the model is strong on this dataset and
+unproven beyond it. The correct next step is not more tuning on the same rows
+but a better evidence design. The final phase will:</p>
+<ol>
+<li>Calibrate the selected model and freeze an operating point from validation.</li>
+<li>Evaluate once on the held-out test split and report per-mode recall.</li>
+<li>Build a documented ten-motor simulator, because AI4I cannot support a
+   lead-time claim, and evaluate early warning at run level with lead time and
+   false-alert rate.</li>
+<li>Add alert policy, audit, drift monitoring and deployment, labelling every
+   result by evidence tier.</li>
+</ol>
+<div class="page-break"></div>
+<h2>9. References</h2>
+<ol>
+<li>Matzka, S. (2020). <em>AI4I 2020 Predictive Maintenance Dataset</em>. UCI Machine
+   Learning Repository. https://doi.org/10.24432/C5HS5C</li>
+<li>Breiman, L. (2001). Random forests. <em>Machine Learning</em>, 45, 5–32.</li>
+<li>Friedman, J. H. (2001). Greedy function approximation: a gradient boosting
+   machine. <em>Annals of Statistics</em>, 29(5), 1189–1232.</li>
+<li>Saito, T. &amp; Rehmsmeier, M. (2015). The precision–recall plot is more
+   informative than the ROC plot when evaluating binary classifiers on
+   imbalanced datasets. <em>PLOS ONE</em>, 10(3), e0118432.</li>
+<li>Pedregosa, F. et al. (2011). Scikit-learn: machine learning in Python.
+   <em>Journal of Machine Learning Research</em>, 12, 2825–2830.</li>
+<li>Brier, G. W. (1950). Verification of forecasts expressed in terms of
+   probability. <em>Monthly Weather Review</em>, 78(1), 1–3.</li>
+<li>MLflow (2026). <em>MLflow documentation</em>. https://mlflow.org/docs/latest/</li>
+</ol>
+<div class="page-break"></div>
+<h2>Appendix A — Reproduction commands</h2>
+<pre><code class="language-bash"># 1. Environment
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+
+# 2. Data registration and preparation
+.venv/bin/python scripts/register_data.py
+.venv/bin/python scripts/prepare_data.py
+
+# 3. Tuning and experiment tracking
+.venv/bin/python scripts/tune_models.py
+
+# 4. Executed notebook evidence (writes .ipynb and .html)
+.venv/bin/python scripts/build_interim_notebook.py
+
+# 5. Tests and lint
+.venv/bin/pytest -q
+.venv/bin/ruff check .
+</code></pre>
+<p>The notebook is executed end to end before HTML export; a cell error stops the
+build. The same commands run in CI, where the split files are passed between
+jobs as an artifact.</p>
+<h2>Appendix B — Full tuning grids and fold scores</h2>
+<div class="keep"><p><strong>Table B1. Every candidate evaluated.</strong> Each family searched eight
+combinations; the table lists the selected configuration and its fold scores.</p><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Selected parameters</th>
+<th>Fold 1</th>
+<th>Fold 2</th>
+<th>Fold 3</th>
+<th>Mean</th>
+<th>Std</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Random Forest</td>
+<td>max_depth 12, min_samples_leaf 2, n_estimators 200</td>
+<td>0.8296</td>
+<td>0.9134</td>
+<td>0.9193</td>
+<td>0.8874</td>
+<td>0.0410</td>
+</tr>
+<tr>
+<td>Gradient Boosting</td>
+<td>learning_rate 0.03, max_depth 3, n_estimators 150</td>
+<td>0.8689</td>
+<td>0.9109</td>
+<td>0.9284</td>
+<td>0.9028</td>
+<td>0.0250</td>
+</tr>
+<tr>
+<td>HistGradientBoosting</td>
+<td>learning_rate 0.03, max_iter 400, max_leaf_nodes 15</td>
+<td>0.8227</td>
+<td>0.8868</td>
+<td>0.9196</td>
+<td>0.8764</td>
+<td>0.0402</td>
+</tr>
+</tbody>
+</table></div>
+
+<div class="keep"><p><strong>Table B2. Grid definitions.</strong></p><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Grid</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Random Forest</td>
+<td>n_estimators ∈ {200, 400}; max_depth ∈ {None, 12}; min_samples_leaf ∈ {1, 2}</td>
+</tr>
+<tr>
+<td>Gradient Boosting</td>
+<td>n_estimators ∈ {150, 300}; learning_rate ∈ {0.03, 0.08}; max_depth ∈ {2, 3}</td>
+</tr>
+<tr>
+<td>HistGradientBoosting</td>
+<td>learning_rate ∈ {0.03, 0.08}; max_iter ∈ {200, 400}; max_leaf_nodes ∈ {15, 31}</td>
+</tr>
+</tbody>
+</table></div>
+
+<p>Random Forest and HistGradientBoosting use class weights to counter imbalance;
+Gradient Boosting uses the default. All searches use <code>StratifiedKFold(3,
+shuffle=True, random_state=42)</code> and <code>scoring="average_precision"</code>.</p>
+<h2>Appendix C — Source code listings</h2>
+<p>The full pipeline lives in the repository. The three files that carry the
+rubric evidence are listed below.</p>
+<h3>C.1 Data registration (<code>scripts/register_data.py</code>)</h3>
+<pre><code class="language-python">"""Register the AI4I 2020 dataset: validate it and print a summary.
+
+This is the first pipeline job.  It fails loudly if the CSV is missing,
+misnamed, or missing any expected column, then prints the schema, dtypes,
+missing-value counts and a short statistical summary.  The same summary is
+written to ``reports/data_registration.json`` so later stages and the report can
+cite it.
+
+Usage:
+    .venv/bin/python scripts/register_data.py
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.config import DATA_REGISTRATION_PATH, DATASET_PATH, FAILURE_MODES, TARGET  # noqa: E402
+from src.data.load import load_raw  # noqa: E402
+from src.data.validate import DataValidationError, validate_dataset  # noqa: E402
+
+EXPECTED_COLUMNS = [
+    "UDI",
+    "Product ID",
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]",
+    "Machine failure",
+    "TWF",
+    "HDF",
+    "PWF",
+    "OSF",
+    "RNF",
+]
+
+
+def _sha256(path: Path) -&gt; str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 &lt;&lt; 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def register(path: Path = DATASET_PATH) -&gt; dict:
+    print("=" * 74)
+    print("MotorWatch — data registration and validation")
+    print("=" * 74)
+
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Dataset not found at {path}. Expected the AI4I CSV in data/."
+        )
+
+    frame = load_raw(path)
+
+    missing = [column for column in EXPECTED_COLUMNS if column not in frame.columns]
+    unexpected = [column for column in frame.columns if column not in EXPECTED_COLUMNS]
+    if missing:
+        raise DataValidationError(f"Missing expected columns: {missing}")
+
+    print(f"\nFile        : {path.relative_to(ROOT)}")
+    print(f"Size        : {path.stat().st_size / 1024:.0f} KB")
+    print(f"SHA-256     : {_sha256(path)[:32]}…")
+    print(f"Shape       : {frame.shape[0]:,} rows × {frame.shape[1]} columns")
+    print("\nSchema")
+    print("-" * 74)
+    for column in frame.columns:
+        print(f"  {column:32s} {str(frame[column].dtype):10s} "
+              f"missing={int(frame[column].isna().sum())}")
+    if unexpected:
+        print(f"\nExtra columns (kept, not required): {unexpected}")
+
+    summary = validate_dataset(frame)
+
+    print("\nValidation checks")
+    print("-" * 74)
+    print("  [PASS] all expected columns present")
+    print("  [PASS] no duplicate or missing column names")
+    print("  [PASS] no null values")
+    print("  [PASS] target and failure-mode flags are binary")
+    print("  [PASS] machine types are L / M / H")
+    print("  [PASS] sensor values inside documented ranges")
+    print("  [PASS] failure rate is plausible (0 &lt; rate &lt; 0.20)")
+
+    print("\nSummary")
+    print("-" * 74)
+    print(f"  Rows                 : {summary['rows']:,}")
+    print(f"  Failures             : {summary['failure_count']} "
+          f"({summary['failure_rate']:.2%})")
+    print(f"  Missing values       : {summary['missing_values']}")
+    print(f"  Machine types        : {summary['machine_type_counts']}")
+    print(f"  Failure modes        : {summary['failure_mode_counts']}")
+    print(f"  Unique Product IDs   : {summary['unique_product_ids']:,}")
+    print(f"  Timestamp column     : {summary['has_timestamp']}")
+    print("\n  Numeric summary")
+    print("  " + "-" * 72)
+    for column, stats in summary["sensor_ranges"].items():
+        print(
+            f"  {column:30s} min {stats['min']:8.2f} · "
+            f"mean {stats['mean']:8.2f} · max {stats['max']:8.2f}"
+        )
+
+    target_counts = frame[TARGET].value_counts().sort_index()
+    record = {
+        "registered_at": datetime.now(UTC).isoformat(),
+        "path": str(path.relative_to(ROOT)),
+        "sha256": _sha256(path),
+        "size_kb": round(path.stat().st_size / 1024, 1),
+        "expected_columns": EXPECTED_COLUMNS,
+        "missing_columns": missing,
+        "unexpected_columns": unexpected,
+        "dtypes": {column: str(dtype) for column, dtype in frame.dtypes.items()},
+        "class_counts": {str(k): int(v) for k, v in target_counts.items()},
+        "validation": summary,
+        "checks_passed": True,
+        "notes": summary["notes"],
+    }
+    DATA_REGISTRATION_PATH.parent.mkdir(parents=True, exist_ok=True)
+    DATA_REGISTRATION_PATH.write_text(json.dumps(record, indent=2), encoding="utf-8")
+
+    # Keep the linter honest about the imported constant used for the report.
+    assert set(FAILURE_MODES).issubset(frame.columns)
+    assert pd.api.types.is_numeric_dtype(frame[TARGET])
+
+    print(f"\n  registration: {DATA_REGISTRATION_PATH.relative_to(ROOT)}")
+    print("\nDataset registered successfully.")
+    return record
+
+
+def main() -&gt; int:
+    try:
+        register()
+    except (FileNotFoundError, DataValidationError) as exc:
+        print(f"\nREGISTRATION FAILED: {exc}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+</code></pre>
+<h3>C.2 Data preparation (<code>scripts/prepare_data.py</code>)</h3>
+<pre><code class="language-python">"""Data preparation job: clean the registered dataset and persist the splits.
+
+Reads ``data/ai4i2020.csv``, removes non-predictive identifier columns, keeps a
+stratified 70/15/15 train/validation/test split, and writes the three CSVs plus
+a manifest to ``data/processed/``.  CI uploads those files as the
+``motorwatch-splits`` workflow artifact that the model job downloads.
+
+Usage:
+    .venv/bin/python scripts/prepare_data.py
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.config import (  # noqa: E402
+    DATASET_PATH,
+    PROCESSED_DIR,
+    SPLIT_MANIFEST_PATH,
+    TARGET,
+)
+from src.data.load import load_raw, save_splits  # noqa: E402
+from src.data.split import assert_disjoint, make_splits, split_manifest  # noqa: E402
+from src.data.validate import validate_dataset  # noqa: E402
+
+# ``Product ID`` is a label, not a sensor; ``UDI`` is retained as the row key
+# used by the frozen-split hash so the test set can be verified later.
+DROP_COLUMNS = ["Product ID"]
+
+
+def prepare(path: Path = DATASET_PATH) -&gt; dict:
+    print("=" * 74)
+    print("MotorWatch — data preparation")
+    print("=" * 74)
+
+    frame = load_raw(path)
+    validate_dataset(frame)
+
+    dropped = [column for column in DROP_COLUMNS if column in frame.columns]
+    cleaned = frame.drop(columns=dropped)
+    print(f"\nLoaded   : {path.relative_to(ROOT)} ({len(frame):,} rows)")
+    print(f"Dropped  : {dropped or 'none'} (identifiers carry no sensor signal)")
+    print(f"Remaining: {cleaned.shape[1]} columns")
+
+    splits = make_splits(cleaned)
+    assert_disjoint(splits)
+    manifest = split_manifest(splits)
+    save_splits(splits, manifest)
+
+    print("\nSplit summary")
+    print("-" * 74)
+    for name, info in manifest["splits"].items():
+        print(
+            f"  {name:11s} {info['rows']:5,} rows · "
+            f"{info['failure_count']:3,} failures "
+            f"({info['failure_rate']:.2%}) · sha256 {info['udi_sha256'][:12]}…"
+        )
+
+    print("\nArtifacts")
+    print("-" * 74)
+    for name in splits:
+        print(f"  {PROCESSED_DIR.relative_to(ROOT)}/{name}.csv")
+    print(f"  {SPLIT_MANIFEST_PATH.relative_to(ROOT)}")
+
+    assert int(cleaned[TARGET].sum()) == int(frame[TARGET].sum())
+    assert isinstance(json.loads(SPLIT_MANIFEST_PATH.read_text()), dict)
+    print("\nData preparation complete.")
+    return manifest
+
+
+def main() -&gt; int:
+    prepare()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+</code></pre>
+<h3>C.3 Tuning (<code>src/models/tuning.py</code>)</h3>
+<pre><code class="language-python">"""Hyperparameter tuning for the failure detector.
+
+The interim rubric asks for a model whose parameters are defined, tuned, logged
+and saved.  Three tree ensembles from the approved list are tuned with a
+stratified grid search on the *training* split only; the validation split ranks
+the tuned candidates and the test split is never read here.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import pandas as pd
+from sklearn.ensemble import (
+    GradientBoostingClassifier,
+    HistGradientBoostingClassifier,
+    RandomForestClassifier,
+)
+from sklearn.metrics import (
+    average_precision_score,
+    brier_score_loss,
+    roc_auc_score,
+)
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
+
+from src.config import SEED
+
+CV_FOLDS = 3
+
+
+@dataclass
+class TuningResult:
+    name: str
+    estimator: Any
+    best_params: dict[str, Any]
+    cv_pr_auc: float
+    cv_std: float
+    candidates: int
+    fold_scores: list[float] = field(default_factory=list)
+
+    def as_dict(self) -&gt; dict[str, Any]:
+        return {
+            "model": self.name,
+            "best_params": self.best_params,
+            "cv_pr_auc": round(self.cv_pr_auc, 4),
+            "cv_std": round(self.cv_std, 4),
+            "candidates": self.candidates,
+            "fold_scores": [round(score, 4) for score in self.fold_scores],
+        }
+
+
+def model_grids(seed: int = SEED) -&gt; dict[str, tuple[Any, dict[str, list[Any]]]]:
+    """Return the approved estimators and their tuning grids."""
+    return {
+        "Random Forest": (
+            RandomForestClassifier(
+                class_weight="balanced_subsample",
+                n_jobs=-1,
+                random_state=seed,
+            ),
+            {
+                "n_estimators": [200, 400],
+                "max_depth": [None, 12],
+                "min_samples_leaf": [1, 2],
+            },
+        ),
+        "Gradient Boosting": (
+            GradientBoostingClassifier(random_state=seed),
+            {
+                "n_estimators": [150, 300],
+                "learning_rate": [0.03, 0.08],
+                "max_depth": [2, 3],
+            },
+        ),
+        "HistGradientBoosting": (
+            HistGradientBoostingClassifier(
+                class_weight="balanced",
+                l2_regularization=1.0,
+                random_state=seed,
+            ),
+            {
+                "learning_rate": [0.03, 0.08],
+                "max_iter": [200, 400],
+                "max_leaf_nodes": [15, 31],
+            },
+        ),
+    }
+
+
+def tune_models(
+    X: pd.DataFrame,
+    y: pd.Series,
+    seed: int = SEED,
+    cv_folds: int = CV_FOLDS,
+) -&gt; list[TuningResult]:
+    """Grid-search each approved estimator, scored by cross-validated PR-AUC."""
+    cv = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=seed)
+    results: list[TuningResult] = []
+
+    for name, (estimator, grid) in model_grids(seed).items():
+        search = GridSearchCV(
+            estimator,
+            grid,
+            scoring="average_precision",
+            cv=cv,
+            n_jobs=-1,
+            refit=True,
+            return_train_score=False,
+        )
+        search.fit(X, y)
+        best_index = int(search.best_index_)
+        results.append(
+            TuningResult(
+                name=name,
+                estimator=search.best_estimator_,
+                best_params=dict(search.best_params_),
+                cv_pr_auc=float(search.best_score_),
+                cv_std=float(
+                    search.cv_results_["std_test_score"][best_index]
+                ),
+                candidates=int(len(search.cv_results_["params"])),
+                fold_scores=[
+                    float(search.cv_results_[f"split{i}_test_score"][best_index])
+                    for i in range(cv_folds)
+                ],
+            )
+        )
+    return results
+
+
+def validation_metrics(estimator: Any, X: pd.DataFrame, y: pd.Series) -&gt; dict[str, float]:
+    prob = estimator.predict_proba(X)[:, 1]
+    return {
+        "pr_auc": round(float(average_precision_score(y, prob)), 4),
+        "roc_auc": round(float(roc_auc_score(y, prob)), 4),
+        "brier": round(float(brier_score_loss(y, prob)), 4),
+    }
+
+
+def select_best(
+    results: list[TuningResult],
+    validation: dict[str, dict[str, float]],
+) -&gt; TuningResult:
+    """Rank by validation PR-AUC, then lower Brier, then lower complexity."""
+    return max(
+        results,
+        key=lambda result: (
+            validation[result.name]["pr_auc"],
+            -validation[result.name]["brier"],
+            -result.candidates,
+        ),
+    )
+
+
+def tuned_frame(
+    results: list[TuningResult],
+    validation: dict[str, dict[str, float]],
+) -&gt; pd.DataFrame:
+    rows = []
+    for result in results:
+        rows.append(
+            {
+                "Model": result.name,
+                "Candidates": result.candidates,
+                "CV PR-AUC": round(result.cv_pr_auc, 4),
+                "CV std": round(result.cv_std, 4),
+                "Validation PR-AUC": validation[result.name]["pr_auc"],
+                "Validation ROC-AUC": validation[result.name]["roc_auc"],
+                "Validation Brier": validation[result.name]["brier"],
+            }
+        )
+    return pd.DataFrame(rows).sort_values("Validation PR-AUC", ascending=False)
+
+</code></pre>
+<h2>Appendix D — Rubric traceability</h2>
+<div class="keep"><p><strong>Table D1. Where each rubric criterion is evidenced.</strong></p><table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Points</th>
+<th>Evidence in this report</th>
+<th>Machine evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data registration</td>
+<td>6</td>
+<td>Section 2; Tables 1–3</td>
+<td><code>data/ai4i2020.csv</code>, <code>scripts/register_data.py</code>, <code>reports/data_registration.json</code></td>
+</tr>
+<tr>
+<td>Exploratory data analysis</td>
+<td>10</td>
+<td>Section 3; Figures 1–6; insights 3.5</td>
+<td><code>scripts/eda.py</code>, <code>reports/figures/01–19</code>, <code>reports/eda_summary.json</code></td>
+</tr>
+<tr>
+<td>Data preparation</td>
+<td>10</td>
+<td>Section 4; Tables 4–6</td>
+<td><code>scripts/prepare_data.py</code>, <code>data/processed/*.csv</code>, <code>split_manifest.json</code>, CI artifact <code>motorwatch-splits</code></td>
+</tr>
+<tr>
+<td>Model building with tracking</td>
+<td>8</td>
+<td>Section 5; Tables 7–11; Figures 7–11</td>
+<td><code>src/models/tuning.py</code>, <code>scripts/tune_models.py</code>, <code>models/detection_tuned.joblib</code>, <code>reports/tuning_results.json</code>, MLflow runs</td>
+</tr>
+<tr>
+<td>Business report quality</td>
+<td>6</td>
+<td>This PDF; numbered pages, figures and tables; code in Appendix C</td>
+<td><code>notebooks/MotorWatch_Interim.html</code> (executed end to end)</td>
+</tr>
+</tbody>
+</table></div>
+</body></html>

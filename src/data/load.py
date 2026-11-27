@@ -8,20 +8,20 @@ from pathlib import Path
 import pandas as pd
 
 from src.config import (
+    DATASET_PATH,
     PROCESSED_DIR,
-    RAW_DATA,
     SPLIT_MANIFEST_PATH,
     TARGET,
 )
 
 
-def load_raw(path: Path | str = RAW_DATA) -> pd.DataFrame:
-    """Load the raw AI4I CSV and normalise the BOM-prefixed first column."""
+def load_raw(path: Path | str = DATASET_PATH) -> pd.DataFrame:
+    """Load the registered AI4I CSV and normalise the BOM-prefixed first column."""
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
             f"Dataset not found at {path}. "
-            "Extract ai4i2020.csv from the AI4I 2020 zip into data/raw/."
+            "Place ai4i2020.csv in the repository's data/ folder."
         )
 
     df = pd.read_csv(path)

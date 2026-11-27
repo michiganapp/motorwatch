@@ -23,3 +23,59 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest -q
+
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Register and validate the dataset
+        run: python scripts/register_data.py
+      - name: Clean and split the dataset
+        run: python scripts/prepare_data.py
+      - name: Upload splits as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: motorwatch-splits
+          path: |
+            data/processed/train.csv
+            data/processed/validation.csv
+            data/processed/test.csv
+            data/processed/split_manifest.json
+          retention-days: 14
+
+  model:
+    needs: data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Download the split artifact from the data job
+        uses: actions/download-artifact@v4
+        with:
+          name: motorwatch-splits
+          path: data/processed
+      - name: Tune, evaluate and log the model
+        run: python scripts/tune_models.py
+      - name: Upload the tuned model and results
+        uses: actions/upload-artifact@v4
+        with:
+          name: motorwatch-model
+          path: |
+            models/detection_tuned.joblib
+            reports/tuning_results.json
+          retention-days: 14

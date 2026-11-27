@@ -59,7 +59,10 @@
     "reports/figures/02_sensor_distributions.png",
     "reports/figures/03_correlation_heatmap.png",
     "reports/figures/04_failure_modes.png",
-    "reports/figures/05_machine_types.png"
+    "reports/figures/05_machine_types.png",
+    "reports/figures/17_sensor_by_failure.png",
+    "reports/figures/18_failure_rate_by_type.png",
+    "reports/figures/19_sensor_profile_by_mode.png"
   ],
   "notes": [
     "Failure prevalence is 3.39%, so accuracy is misleading; use PR-AUC and recall.",
