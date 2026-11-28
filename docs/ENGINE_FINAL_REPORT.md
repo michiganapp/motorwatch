@@ -14,7 +14,7 @@
 
 **Repository:** [repository URL — pending GitHub owner confirmation]
 
-**Deployed app:** [Streamlit Community Cloud URL — pending deployment]
+**Deployed app:** https://motorwatch-4nfu79jnnwa3jtzdn8uv3h.streamlit.app
 
 **Evidence rule:** every result is traceable to a committed JSON record, figure or
 workflow run. The test split was scored once and its hash verified.

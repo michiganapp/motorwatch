@@ -8,7 +8,7 @@
 
 **Learner:** Raj · **Programme / cohort:** [to be completed]
 
-**Date:** 4 January 2027 (assumed) · **Repository:** https://github.com/michiganapp/motorwatch · **App:** [Community Cloud URL]
+**Date:** 4 January 2027 (assumed) · **Repository:** https://github.com/michiganapp/motorwatch · **App:** https://motorwatch-4nfu79jnnwa3jtzdn8uv3h.streamlit.app
 
 The frozen test split was scored once; its hash was verified before evaluation.
 
@@ -138,7 +138,7 @@ The Streamlit predictor (`pages/1_Predict.py`) loads the committed model by a re
 | Model loaded from repository path | Implemented |
 | Inputs saved into a DataFrame | Implemented |
 | `requirements.txt` committed | Yes |
-| Community Cloud URL and screenshot | Pending GitHub owner decision |
+| Community Cloud URL and screenshot | Deployed; URL on cover, screenshot in `docs/evidence/` |
 
 ## 6. Automated GitHub Actions workflow
 
@@ -195,9 +195,9 @@ Calibration fitted on only 2,930 validation rows did not improve test Brier; the
 
 | Artefact | State |
 |---|---|
-| Repository link and folder screenshot | Pending GitHub owner decision |
-| Successful `pipeline.yml` run screenshot | Pending first push |
-| Community Cloud link and app screenshot | Pending deployment |
+| Repository link and folder screenshot | `michiganapp/motorwatch`; `docs/evidence/01_github_folder_structure.png` |
+| Successful `pipeline.yml` run screenshot | ML Pipeline #5; `docs/evidence/02_workflow_success.png` |
+| Community Cloud link and app screenshot | URL on cover; `docs/evidence/03_streamlit_prediction.png` |
 | Final PDF and executed notebook HTML | Built |
 
 ## 8. Actionable insights and recommendations

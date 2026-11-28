@@ -26,7 +26,7 @@ simulated early warning and MLOps
 - **Author / programme / cohort / mentor:** [TO FILL]
 - **Date:** [TO FILL — confirm; assumed 4 Jan 2027]
 - **Repository:** https://github.com/michiganapp/motorwatch
-- **Deployed app:** [TO FILL — Community Cloud URL once deployed]
+- **Deployed app:** https://motorwatch-4nfu79jnnwa3jtzdn8uv3h.streamlit.app
 - **Word count and declaration:** [TO FILL]
 
 ---
