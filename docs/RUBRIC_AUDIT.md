@@ -29,9 +29,9 @@ repository. Status values: **Done** (local evidence complete), **Partial**
 | EDA | 3 | **Done** | PDF §3.1–3.6, Figure 1, EDA summary |
 | Data Preparation | 4 | **Done (local)** | split manifest + CI artifact; GitHub run pending |
 | Model Building with Tracking | 6 | **Done (local)** | MLflow run above, saved model |
-| **Model Deployment** — Streamlit app loads committed model, inputs saved into DataFrame, dependencies file, deployed on Streamlit Community Cloud | 12 | **Partial** | `pages/1_Predict.py`, `requirements.txt`, `app.py` all implemented; **no Community Cloud URL** — blocked on GitHub owner/credentials |
-| **Automated GitHub Actions Workflow** — `pipeline.yml`, all ML steps, push all files to GitHub, end-to-end automation, auto-push updates to main | 15 | **Partial** | `.github/workflows/pipeline.yml` has all steps and `contents: write` commit-back with `[skip ci]`; **repo not pushed, workflow never ran** |
-| **Output Evaluation** — GitHub link + folder screenshot + executed workflow screenshot; app link + app screenshot | 8 | **Missing** | none captured; all depend on push and deployment |
+| **Model Deployment** — Streamlit app loads committed model, inputs saved into DataFrame, dependencies file, deployed on Streamlit Community Cloud | 12 | **Partial** | `pages/1_Predict.py`, `requirements.txt`, `app.py` implemented and pushed; **Community Cloud deployment pending user action** |
+| **Automated GitHub Actions Workflow** — `pipeline.yml`, all ML steps, push all files to GitHub, end-to-end automation, auto-push updates to main | 15 | **Partial** | Repo pushed via deploy key; `.github/workflows/pipeline.yml` has all steps and `contents: write` commit-back with `[skip ci]`; first runs failed on a fresh-clone test bug, fixed and re-run in progress |
+| **Output Evaluation** — GitHub link + folder screenshot + executed workflow screenshot; app link + app screenshot | 8 | **Partial** | GitHub link and folder screenshot captured (`docs/evidence/01_github_folder_structure.png`); workflow and app screenshots pending |
 | Actionable Insights and Recommendations | 4 | **Done** | final PDF §8 |
 | Business Report Quality | 6 | **Done** | 12-page concise PDF, 5 numbered figures, 13 numbered tables, appendix code, model card and data dictionary |
 
@@ -52,9 +52,12 @@ repository. Status values: **Done** (local evidence complete), **Partial**
 
 | # | Blocker | Consequence |
 |---|---|---|
-| B1 | Repo `https://github.com/michiganapp/motorwatch.git` exists (public, empty), but the authenticated `oneteamus` account has `pull: true, push: false`. Need `oneteamus` added as a collaborator with **Write** access, or a `michiganapp` token with `repo` scope | Cannot push; workflow and deployment blocked; 35 final points at risk |
+| ~~B1~~ | **Resolved.** Repo pushed via a repo deploy key with write access; `oneteamus` was not used. Folder-structure screenshot captured at `docs/evidence/01_github_folder_structure.png` | — |
 | B2 | Programme/cohort and repository URL placeholders on report covers | Report quality deduction |
 | B3 | Exact interim/final deadlines unconfirmed | Schedule risk |
 | B4 | Streamlit Community Cloud app not deployed | Deployment and output-evaluation points at risk |
 
-**Command to unblock B1:** in GitHub, open `michiganapp/motorwatch` → **Settings → Collaborators → Add people** → add `oneteamus` with **Write** permission. Then I push `main`, trigger `pipeline.yml`, deploy to Streamlit Community Cloud and capture the four evidence screenshots. Alternatively provide a `michiganapp` PAT with `repo` scope.
+**Next external step:** deploy the app from `https://share.streamlit.io/` using
+`michiganapp/motorwatch`, branch `main`, main file `app.py`, Python 3.12 (see
+`docs/DEPLOY_STREAMLIT.md`). Send the resulting URL so the final report cover
+and the app screenshot can be completed.
