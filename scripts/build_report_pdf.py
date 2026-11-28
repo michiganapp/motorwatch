@@ -8,6 +8,7 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
 import base64
 import json
 import subprocess
@@ -133,10 +134,12 @@ figcaption {
 .cover strong { color: #0f2a44; }
 """
 
+TITLE = "MotorWatch — Interim Project Report"
+
 FOOTER = """
 <div style="width:100%;font-family:Helvetica,Arial,sans-serif;font-size:8px;
 color:#6b7280;padding:0 18mm;display:flex;justify-content:space-between;">
-  <span>MotorWatch — Interim Project Report</span>
+  <span>__TITLE__</span>
   <span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
 </div>
 """
@@ -151,6 +154,8 @@ def render_html() -> str:
     text = text.replace("__CODE_REGISTER__", _read(ROOT / "scripts" / "register_engine_data.py"))
     text = text.replace("__CODE_PREPARE__", _read(ROOT / "scripts" / "prepare_engine_data.py"))
     text = text.replace("__CODE_TUNING__", _read(ROOT / "src" / "engine" / "train.py"))
+    text = text.replace("__CODE_PREDICT__", _read(ROOT / "pages" / "1_Predict.py"))
+    text = text.replace("__CODE_PIPELINE__", _read(ROOT / ".github" / "workflows" / "pipeline.yml"))
 
     body = markdown.markdown(
         text,
@@ -160,7 +165,7 @@ def render_html() -> str:
     html = f"""<!doctype html>
 <html><head><meta charset="utf-8">
 <base href="{ROOT.as_uri()}/">
-<title>MotorWatch — Interim Project Report</title>
+<title>{TITLE}</title>
 <style>{CSS}</style>
 </head><body>{body}</body></html>"""
     HTML_PATH.write_text(html, encoding="utf-8")
@@ -276,7 +281,7 @@ def print_pdf_cdp() -> bool:
                     "preferCSSPageSize": True,
                     "displayHeaderFooter": True,
                     "headerTemplate": "<div></div>",
-                    "footerTemplate": FOOTER,
+                    "footerTemplate": FOOTER.replace("__TITLE__", TITLE),
                     "marginTop": 0.63,
                     "marginBottom": 0.71,
                     "marginLeft": 0.71,
@@ -326,7 +331,7 @@ def _stamp_page_numbers(path: Path) -> None:
         c = canvas.Canvas(buffer, pagesize=A4)
         c.setFont("Helvetica", 8)
         c.setFillColorRGB(0.42, 0.45, 0.5)
-        c.drawString(51, 22, "MotorWatch — Interim Project Report")
+        c.drawString(51, 22, TITLE)
         c.drawRightString(A4[0] - 51, 22, f"Page {index} of {total}")
         c.save()
         buffer.seek(0)
@@ -338,6 +343,22 @@ def _stamp_page_numbers(path: Path) -> None:
 
 
 def main() -> int:
+    global SOURCE, HTML_PATH, PDF_PATH, TITLE
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", default=str(SOURCE), help="Markdown source file")
+    parser.add_argument("--pdf", default=str(PDF_PATH), help="Output PDF path")
+    args = parser.parse_args()
+
+    SOURCE = Path(args.source).resolve()
+    PDF_PATH = Path(args.pdf).resolve()
+    HTML_PATH = PDF_PATH.with_suffix(".html")
+    TITLE = (
+        "MotorWatch — Final Project Report"
+        if "Final" in PDF_PATH.name
+        else "MotorWatch — Interim Project Report"
+    )
+
     render_html()
     print(f"HTML: {HTML_PATH.relative_to(ROOT)}")
     ok = print_pdf_cdp()

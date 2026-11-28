@@ -1,0 +1,93 @@
+name: ML Pipeline
+
+# End-to-end ML workflow required by the final rubric. Every ML step runs in
+# order, the splits are handed to the model job as a workflow artifact, and the
+# updated model/metrics are committed back to main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Lint and test
+        run: |
+          ruff check .
+          pytest -q
+      - name: Register the dataset
+        run: python scripts/register_engine_data.py
+      - name: Exploratory analysis
+        run: python scripts/engine_eda.py
+      - name: Prepare and split the data
+        run: python scripts/prepare_engine_data.py
+      - name: Publish the splits as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: motorwatch-engine-splits
+          path: |
+            data/processed/engine/train.csv
+            data/processed/engine/validation.csv
+            data/processed/engine/test.csv
+            data/processed/engine/split_manifest.json
+          retention-days: 14
+
+  model:
+    needs: data
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Load the splits from the workflow artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: motorwatch-engine-splits
+          path: data/processed/engine
+      - name: Define, tune, track and evaluate the model
+        run: python scripts/tune_engine_models.py
+      - name: Upload the model and metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: motorwatch-engine-model
+          path: |
+            models/engine_best.joblib
+            reports/engine_metrics.json
+          retention-days: 14
+      - name: Commit updated artefacts back to main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git"
+          git add reports/engine_metrics.json models/engine_best.joblib
+          if ! git diff --cached --quiet; then
+            git commit -m "ci: update engine model artefacts [skip ci]"
+            git push origin HEAD:${{ github.ref_name }}
+          else
+            echo "No artefact changes to commit."
+          fi

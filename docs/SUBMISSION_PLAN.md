@@ -100,6 +100,25 @@ deployment and Actions, which carry 35 of the 60 final points.
 
 ## 3. Final submission (60 points)
 
+### Status: code and report built, deployment blocked (28 Nov 2026)
+
+Completed:
+
+- Streamlit Predict page (`pages/1_Predict.py`) loads the committed engine model
+  from a repository-relative path, collects six inputs into a DataFrame and shows
+  a recommendation.
+- `pipeline.yml` runs register → EDA → prepare → artifact hand-off → tune →
+  commit-back to `main` (`contents: write`, `[skip ci]`).
+- Frozen test split hash verified and scored once: `reports/engine_final_metrics.json`
+  (ROC-AUC 0.699, PR-AUC 0.798, precision 0.660, recall 0.944, F1 0.777).
+- 34-page final PDF with 13 numbered figures, 13 numbered tables plus appendices,
+  confidence intervals, evidence tiers, model card and data dictionary.
+- Both PDFs and the executed HTML copied to the Drive `interim/submission` and
+  `final/submission` folders.
+
+Remaining: resolve GitHub owner, push, deploy to Streamlit Community Cloud,
+capture the four screenshots, fill cover fields, submit.
+
 ### 3.1 Workstreams mapped to the rubric
 
 | Workstream | Rubric | Pts | Deliverable |

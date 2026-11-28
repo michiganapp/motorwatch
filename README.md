@@ -242,7 +242,9 @@ motorwatch/
 | [`docs/PLAN.md`](docs/PLAN.md) | Six-week plan, milestones, report schedule, demo plan |
 | [`docs/MIDWAY_REPORT.md`](docs/MIDWAY_REPORT.md) | Midway report outline and submission pack |
 | [`docs/MIDWAY_REPORT_DRAFT.md`](docs/MIDWAY_REPORT_DRAFT.md) | Written midway-report draft with measured results (test set was frozen) |
-| [`docs/FINAL_REPORT_DRAFT.md`](docs/FINAL_REPORT_DRAFT.md) | Full-report draft with final test results, limitations and demo checklist |
+| [`docs/ENGINE_FINAL_REPORT.md`](docs/ENGINE_FINAL_REPORT.md) | Final report source on official engine data |
+| `docs/Raj_MotorWatch_FinalReport.pdf` | 34-page final report deliverable |
+| [`docs/FINAL_REPORT_DRAFT.md`](docs/FINAL_REPORT_DRAFT.md) | Earlier AI4I draft (prototype, not submitted) |
 | [`docs/FINAL_REPORT.md`](docs/FINAL_REPORT.md) | Full report outline and viva preparation |
 | [`docs/DECISION_LOG.md`](docs/DECISION_LOG.md) | Decisions and open questions |
 | [`docs/INTERIM_REPORT.md`](docs/INTERIM_REPORT.md) | Official interim report source (engine data) |

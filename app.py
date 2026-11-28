@@ -51,6 +51,13 @@ st.set_page_config(
 
 inject_css()
 
+# The official rubric app: six sensor inputs → DataFrame → committed engine model.
+st.page_link(
+    "pages/1_Predict.py",
+    label="Official predictor (engine sensor inputs)",
+    icon="🔧",
+)
+
 # ---------------------------------------------------------------------------
 # State
 # ---------------------------------------------------------------------------

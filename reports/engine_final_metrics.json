@@ -1,0 +1,84 @@
+{
+  "evaluated_at": "2026-11-28T11:29:18.653570+00:00",
+  "dataset": "engine_data.csv",
+  "stage": "engine-final-test",
+  "evaluation_count": 1,
+  "test_split_sha256": "ebacbffe3932cde0cb1a781e60bfb6296d7496511fb59ca7edbff40015a2a21d",
+  "rows": {
+    "train": 13673,
+    "validation": 2930,
+    "test": 2931
+  },
+  "features": [
+    "Engine rpm",
+    "Lub oil pressure",
+    "Fuel pressure",
+    "Coolant pressure",
+    "lub oil temp",
+    "Coolant temp",
+    "temp_diff",
+    "fuel_coolant_ratio",
+    "oil_fuel_ratio",
+    "rpm_per_oil_pressure"
+  ],
+  "model": "Gradient Boosting",
+  "model_path": "models/engine_best.joblib",
+  "mlflow_run_id": "41cd7d20d7c24e8785a103dc7e9ad108",
+  "calibration": {
+    "method": "isotonic",
+    "fitted_on": "validation",
+    "validation_threshold": 0.4138
+  },
+  "raw_model": {
+    "threshold": 0.4262,
+    "brier": 0.2068,
+    "log_loss": 0.5987,
+    "metrics": {
+      "threshold": 0.4262,
+      "accuracy": 0.6575,
+      "precision": 0.6595,
+      "recall": 0.9443,
+      "f1": 0.7766,
+      "roc_auc": 0.6991,
+      "pr_auc": 0.7979,
+      "brier": 0.2068,
+      "confusion_matrix": {
+        "tn": 182,
+        "fp": 901,
+        "fn": 103,
+        "tp": 1745
+      },
+      "support": {
+        "healthy": 1083,
+        "faulty": 1848
+      }
+    }
+  },
+  "calibrated_model": {
+    "threshold": 0.4138,
+    "accuracy": 0.6575,
+    "precision": 0.6595,
+    "recall": 0.9443,
+    "f1": 0.7766,
+    "roc_auc": 0.699,
+    "pr_auc": 0.7873,
+    "brier": 0.2073,
+    "confusion_matrix": {
+      "tn": 182,
+      "fp": 901,
+      "fn": 103,
+      "tp": 1745
+    },
+    "support": {
+      "healthy": 1083,
+      "faulty": 1848
+    },
+    "log_loss": 0.6111,
+    "baseline_brier": 0.233
+  },
+  "notes": [
+    "Test split hash verified against the preparation manifest.",
+    "Calibration and threshold were fitted on validation only.",
+    "The test split was scored once; do not re-run after changing the model."
+  ]
+}
