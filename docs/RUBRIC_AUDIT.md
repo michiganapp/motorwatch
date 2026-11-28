@@ -52,9 +52,9 @@ repository. Status values: **Done** (local evidence complete), **Partial**
 
 | # | Blocker | Consequence |
 |---|---|---|
-| B1 | `michiganapp` credentials unavailable — `gh`, keychain and git helper are `oneteamus` (read-only to `michiganapp`) | Cannot push; workflow and deployment blocked; 35 final points at risk |
+| B1 | Repo `https://github.com/michiganapp/motorwatch.git` exists (public, empty), but the authenticated `oneteamus` account has `pull: true, push: false`. Need `oneteamus` added as a collaborator with **Write** access, or a `michiganapp` token with `repo` scope | Cannot push; workflow and deployment blocked; 35 final points at risk |
 | B2 | Programme/cohort and repository URL placeholders on report covers | Report quality deduction |
 | B3 | Exact interim/final deadlines unconfirmed | Schedule risk |
 | B4 | Streamlit Community Cloud app not deployed | Deployment and output-evaluation points at risk |
 
-**Command to unblock B1:** authenticate as `michiganapp` (`gh auth login`) or provide a token, then I can create the repo, push, trigger `pipeline.yml`, deploy, and capture the four evidence screenshots.
+**Command to unblock B1:** in GitHub, open `michiganapp/motorwatch` → **Settings → Collaborators → Add people** → add `oneteamus` with **Write** permission. Then I push `main`, trigger `pipeline.yml`, deploy to Streamlit Community Cloud and capture the four evidence screenshots. Alternatively provide a `michiganapp` PAT with `repo` scope.

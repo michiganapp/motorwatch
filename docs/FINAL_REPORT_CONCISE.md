@@ -8,7 +8,7 @@
 
 **Learner:** Raj · **Programme / cohort:** [to be completed]
 
-**Date:** 4 January 2027 (assumed) · **Repository:** [repository URL] · **App:** [Community Cloud URL]
+**Date:** 4 January 2027 (assumed) · **Repository:** https://github.com/michiganapp/motorwatch · **App:** [Community Cloud URL]
 
 The frozen test split was scored once; its hash was verified before evaluation.
 

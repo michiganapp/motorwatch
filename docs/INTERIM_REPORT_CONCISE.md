@@ -8,7 +8,7 @@
 
 **Learner:** Raj · **Programme / cohort:** [to be completed]
 
-**Date:** 28 November 2026 · **Repository:** [repository URL]
+**Date:** 28 November 2026 · **Repository:** https://github.com/michiganapp/motorwatch
 
 **Scope:** data registration → EDA → data preparation → model building with experimentation tracking. Test evaluation is reserved for the final report.
 

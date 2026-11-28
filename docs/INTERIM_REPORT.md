@@ -12,7 +12,7 @@
 
 **Date:** 28 November 2026
 
-**Repository:** [repository URL — pending GitHub account confirmation]
+**Repository:** https://github.com/michiganapp/motorwatch
 
 **Scope of this report:** data registration → exploratory data analysis → data preparation → model building with experimentation tracking. Test-set evaluation and deployment are reserved for the final report.
 
