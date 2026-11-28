@@ -250,6 +250,7 @@ motorwatch/
 | [`docs/INTERIM_REPORT.md`](docs/INTERIM_REPORT.md) | Official interim report source (engine data) |
 | [`docs/SUBMISSION_PLAN.md`](docs/SUBMISSION_PLAN.md) | Interim and final submission plan |
 | [`docs/CODESPACES.md`](docs/CODESPACES.md) | Codespaces setup and its limits |
+| [`docs/course/README.md`](docs/course/README.md) | Copied course brief, guidelines, deck and architecture references |
 | [`docs/REVIEW.md`](docs/REVIEW.md) | Review of the original `spec-details` artifacts |
 | [`reports/claims.md`](reports/claims.md) | Claim → evidence → tier register |
 
