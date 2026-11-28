@@ -92,7 +92,7 @@ jobs:
           git add reports/engine_metrics.json models/engine_best.joblib
           if ! git diff --cached --quiet; then
             git commit -m "ci: update engine model artefacts [skip ci]"
-            git pull --rebase origin ${{ github.ref_name }}
+            git pull --rebase --autostash origin ${{ github.ref_name }}
             git push origin HEAD:${{ github.ref_name }}
           else
             echo "No artefact changes to commit."
