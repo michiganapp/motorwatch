@@ -1,0 +1,78 @@
+{
+  "rows": 19534,
+  "target_counts": {
+    "0": 7218,
+    "1": 12316
+  },
+  "target_rate": 0.6305,
+  "sensor_summary": {
+    "Engine rpm": {
+      "min": 61.0,
+      "max": 2239.0,
+      "mean": 791.256,
+      "std": 267.607,
+      "median_healthy": 843.0,
+      "median_faulty": 690.0
+    },
+    "Lub oil pressure": {
+      "min": 0.003384113,
+      "max": 7.265565536,
+      "mean": 3.304,
+      "std": 1.022,
+      "median_healthy": 3.067,
+      "median_faulty": 3.215
+    },
+    "Fuel pressure": {
+      "min": 0.003187131,
+      "max": 21.13832551,
+      "mean": 6.656,
+      "std": 2.761,
+      "median_healthy": 5.824,
+      "median_faulty": 6.421
+    },
+    "Coolant pressure": {
+      "min": 0.002482733,
+      "max": 7.478504946,
+      "mean": 2.335,
+      "std": 1.036,
+      "median_healthy": 2.182,
+      "median_faulty": 2.158
+    },
+    "lub oil temp": {
+      "min": 71.32197369,
+      "max": 89.58079551,
+      "mean": 77.643,
+      "std": 3.111,
+      "median_healthy": 77.09,
+      "median_faulty": 76.66
+    },
+    "Coolant temp": {
+      "min": 61.67332472,
+      "max": 118.371957,
+      "mean": 78.421,
+      "std": 6.15,
+      "median_healthy": 78.769,
+      "median_faulty": 78.1
+    }
+  },
+  "correlation_with_target": {
+    "Engine rpm": -0.2682,
+    "Lub oil pressure": 0.061,
+    "Fuel pressure": 0.1162,
+    "Coolant pressure": -0.024,
+    "lub oil temp": -0.0936,
+    "Coolant temp": -0.0475
+  },
+  "figures": [
+    "reports/figures/engine_01_class_balance.png",
+    "reports/figures/engine_02_sensor_distributions.png",
+    "reports/figures/engine_03_sensor_by_condition.png",
+    "reports/figures/engine_04_correlation_heatmap.png",
+    "reports/figures/engine_05_condition_profile.png"
+  ],
+  "notes": [
+    "Faulty readings are 63% of the sample, so accuracy is only mildly inflated.",
+    "Engine rpm has the strongest single association with condition.",
+    "The dataset has no timestamp or engine identifier."
+  ]
+}

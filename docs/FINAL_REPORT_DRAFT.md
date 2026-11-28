@@ -10,6 +10,14 @@ simulated early warning and MLOps
 > the official course template, confirm the date, and attach screenshots of the
 > deployed app. **No field validation was performed.** Tier 2 results are from a
 > documented simulator and are never described as validated early warning.
+>
+> **28 Nov 2026 — dataset switch (work in progress).** The official capstone data
+> is `engine_data.csv` (six engine sensors, binary `Engine Condition`), and the
+> interim has been rebuilt on it. The AI4I numbers in this draft are from the
+> earlier prototype and must be recomputed for the engine dataset before this
+> report is submitted. The model is a tuned Gradient Boosting classifier
+> (validation ROC-AUC 0.6982, PR-AUC 0.7953); the engine test split remains
+> frozen. See `docs/SUBMISSION_PLAN.md`.
 
 ---
 
@@ -166,11 +174,25 @@ evaluated run used no LLM. Schema validation and grounding checks are enforced.
 
 The build is one command; tests and lint run in CI (`.github/workflows/ci.yml`).
 Artefacts include calibrated and early-warning models, two model cards, metrics
-JSON files, 16 figures and MLflow runs. Deployment target is Streamlit Community
-Cloud with `requirements.txt` pinned; secrets stay in ignored
-`.streamlit/secrets.toml`. **Current state: not deployed** — the URL is a
-submission placeholder, and cold-start timing is therefore not measured.
-Always-on/VPS hosting remains an open decision.
+JSON files, 16 figures and MLflow runs. **Deployment target (rubric): Streamlit
+Community Cloud** with `requirements.txt` pinned; secrets stay in ignored
+`.streamlit/secrets.toml`. **GitHub Codespaces is not a deployment target**: its
+forwarded URL is temporary and access-controlled, so it cannot satisfy the
+"Streamlit Community Cloud link + screenshot" criterion. It is used only for
+development and the viva (`docs/CODESPACES.md`). Hugging Face is not used.
+
+The final app must load `models/engine_best.joblib` by a repository-relative path
+and expose a Predict page with six numeric sensor inputs saved into a
+`pandas.DataFrame` before scoring. The end-to-end workflow will live in
+`pipeline.yml` and must commit updated artefacts back to `main`
+(`permissions: contents: write`, `[skip ci]` on the commit) to satisfy the
+automation criterion.
+
+**Current state: not deployed** — the URL is a submission placeholder and
+cold-start timing is therefore not measured. Always-on/VPS hosting remains an
+open decision. The repository owner is also unresolved: prior course repos use
+`michiganapp`, while the authenticated GitHub CLI account is `oneteamus` with
+read-only access to them.
 
 ---
 

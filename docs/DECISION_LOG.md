@@ -4,19 +4,29 @@ Status: **Proposed** unless marked **Accepted**.
 Review this file with the mentor before Week 1 starts. Each decision records the
 choice, the alternatives, and the consequence, so the reports can justify it later.
 
+> **28 Nov 2026 update (accepted).** The capstone problem statement and the
+> supplied `interim/engine_data.csv` define the official dataset: six engine
+> sensors and binary `Engine Condition` (0 = healthy, 1 = faulty). Both
+> submissions now use `data/engine_data.csv`. The AI4I pipeline below is retained
+> as an earlier prototype/benchmark, not as the submitted evidence. Hosting for
+> the final rubric is **Streamlit Community Cloud**; GitHub Codespaces is only a
+> cloud IDE for development and the viva. See `SUBMISSION_PLAN.md`.
+
 ---
 
-## D1 — Dataset scope: AI4I detection + simulated early warning
+## D1 — Dataset scope: official engine data (AI4I retained as prototype)
 
-**Status:** Proposed
-**Decision:** Use AI4I 2020 as the only real dataset for failure detection. Evaluate
-early warning on a documented ten-motor replay simulator. Treat NASA IMS/Paderborn
-run-to-failure data as an optional stretch (Tier 3).
-**Why:** AI4I is already in the project folder, matches the dashboard sensor set
-exactly (temperature, rpm, torque, tool wear), is CC BY 4.0, and has five labelled
-failure modes. But it has no timestamps and every `Product ID` is unique, so it cannot
-support a lead-time claim. Pretending otherwise would be the biggest integrity risk in
-the project.
+**Status:** Accepted (revised 28 Nov 2026)
+**Decision:** Use the official `engine_data.csv` as the real dataset for both
+submissions. Retain the AI4I work as a prototype and possible appendix benchmark.
+Evaluate early warning on a documented ten-motor replay simulator, since neither
+dataset has timestamps; treat NASA IMS/Paderborn run-to-failure data as an
+optional stretch (Tier 3).
+**Why:** The problem statement names six engine sensors and `Engine Condition`,
+and the supplied CSV matches that schema. AI4I has different sensors and a 3.39%
+failure rate, so submitting it would answer a different question. Both files lack
+timestamps, so neither can support a lead-time claim; pretending otherwise would
+be the biggest integrity risk in the project.
 **Alternatives:**
 - (a) Use NASA IMS/Paderborn as primary — real run-to-failure, but different sensors,
   heavier preprocessing, and more time than the six-week budget allows.
@@ -29,9 +39,9 @@ warning.
 
 ---
 
-## D2 — Hosting: Streamlit Community Cloud monolith first
+## D2 — Hosting: Streamlit Community Cloud (Codespaces for development)
 
-**Status:** Proposed
+**Status:** Accepted (revised 28 Nov 2026)
 **Decision:** Ship a single-process Streamlit app on Community Cloud, with precomputed
 Parquet replay data, session SQLite and a CSV audit export. Add a FastAPI/VPS variant
 only if the rubric requires always-on background monitoring.
@@ -46,7 +56,10 @@ always-on on a free tier would be misleading.
 - (c) Run on the Mac — **rejected**: reviewer experience would depend on the Mac.
 **Consequences:** the demo must resume replay on open; no background email guarantee;
 the README and report must document the limitation; the VPS path is a Week 4 decision
-gate, not a default.
+gate, not a default. **Codespaces is explicitly not the submitted host**: its
+forwarded URL is temporary and requires a GitHub session, so it cannot satisfy the
+rubric's "Streamlit Community Cloud link + screenshot" criterion. Hugging Face is
+also not used.
 
 ---
 
@@ -174,6 +187,7 @@ by-product of Week 3 work, not a separate project.
 | Q6 | Public or private GitHub repo? | Data licence and course policy | Private until grading, then public |
 | Q7 | Is a physical/Jetson demo expected? | Major scope change | No; documented as future work |
 | Q8 | Preferred report style (IEEE/APA) and reference manager? | Formatting consistency | IEEE numeric, BibTeX |
+| Q9 | Which GitHub account should own the repo? Prior course repos use `michiganapp`; `gh` is authenticated as `oneteamus` with read-only access to those repos. | Needed before pushing and deploying | Need `michiganapp` credentials, or approval to create under `oneteamus` |
 
 ---
 

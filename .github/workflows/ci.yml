@@ -36,19 +36,30 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Register and validate the dataset
-        run: python scripts/register_data.py
-      - name: Clean and split the dataset
-        run: python scripts/prepare_data.py
-      - name: Upload splits as a workflow artifact
+      - name: Register and validate the engine dataset
+        run: python scripts/register_engine_data.py
+      - name: Generate EDA figures and summary
+        run: python scripts/engine_eda.py
+      - name: Clean and split the engine dataset
+        run: python scripts/prepare_engine_data.py
+      - name: Upload engine splits as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: motorwatch-splits
+          name: motorwatch-engine-splits
           path: |
-            data/processed/train.csv
-            data/processed/validation.csv
-            data/processed/test.csv
-            data/processed/split_manifest.json
+            data/processed/engine/train.csv
+            data/processed/engine/validation.csv
+            data/processed/engine/test.csv
+            data/processed/engine/split_manifest.json
+          retention-days: 14
+      - name: Upload registration and EDA evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: motorwatch-engine-evidence
+          path: |
+            reports/engine_data_registration.json
+            reports/engine_eda_summary.json
+            reports/figures/engine_*.png
           retention-days: 14
 
   model:
@@ -67,15 +78,15 @@ jobs:
       - name: Download the split artifact from the data job
         uses: actions/download-artifact@v4
         with:
-          name: motorwatch-splits
-          path: data/processed
-      - name: Tune, evaluate and log the model
-        run: python scripts/tune_models.py
-      - name: Upload the tuned model and results
+          name: motorwatch-engine-splits
+          path: data/processed/engine
+      - name: Tune, track and save the engine model
+        run: python scripts/tune_engine_models.py
+      - name: Upload the model and results
         uses: actions/upload-artifact@v4
         with:
-          name: motorwatch-model
+          name: motorwatch-engine-model
           path: |
-            models/detection_tuned.joblib
-            reports/tuning_results.json
+            models/engine_best.joblib
+            reports/engine_metrics.json
           retention-days: 14

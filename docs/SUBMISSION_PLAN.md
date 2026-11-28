@@ -1,6 +1,6 @@
 # MotorWatch — Interim and Final Submission Plan
 
-**Prepared:** 28 November 2026
+**Prepared:** 28 November 2026 · **Updated:** 28 November 2026 (interim rebuilt)
 **Official sources:** `problem statement.md`, `interim/interim-report.md`,
 `interim/Capstone Project 3 - Predictive Maintenance - Guidelines.pdf`,
 `spec-details/streamlit_github_deployment_plan.md`.
@@ -38,11 +38,11 @@
 
 | # | Decision | Options | Default if no answer |
 |---|---|---|---|
-| D1 | Primary dataset | (a) switch to `engine_data.csv`; (b) keep AI4I with written mentor approval | (a) switch — the problem statement and the CSV both point to engine data |
-| D2 | GitHub owner / visibility | `oneteamus` private or public | private until grading, then public; Streamlit Cloud can read a private repo after authorisation |
-| D3 | Interim status | already submitted / not yet submitted | assume not yet submitted |
+| D1 | Primary dataset | (a) switch to `engine_data.csv`; (b) keep AI4I with written mentor approval | **(a) confirmed** — interim rebuilt on engine data |
+| D2 | GitHub owner / visibility | `michiganapp` (prior course repos) or `oneteamus` (authenticated) | **blocked**: `oneteamus` has read-only access to `michiganapp`; need its credentials or approval to create under `oneteamus` |
+| D3 | Interim status | already submitted / not yet submitted | **confirmed: not submitted** |
 | D4 | Deadline dates | exact interim and final dates | interim this week; final week of 4 Jan 2027 (from `PLAN.md`) |
-| D5 | Hosting | Streamlit Community Cloud (rubric) | Streamlit Community Cloud |
+| D5 | Hosting | Streamlit Community Cloud (rubric) | **confirmed**: Streamlit Community Cloud; Codespaces only for development/viva |
 
 **Recommendation:** switch the primary dataset to `engine_data.csv` now, keep
 AI4I only as an appendix benchmark if time allows, publish a public repo, and
@@ -51,6 +51,21 @@ deploy on Streamlit Community Cloud.
 ---
 
 ## 2. Interim submission (40 points)
+
+### Status: rebuilt and ready for upload (28 Nov 2026)
+
+Completed on engine data:
+
+- `data/engine_data.csv` registered; `reports/engine_data_registration.json` written.
+- `scripts/engine_eda.py` produced Figures 1–5 and `reports/engine_eda_summary.json`.
+- `scripts/prepare_engine_data.py` persisted 13,673 / 2,930 / 2,931 rows with
+  `split_manifest.json`.
+- `scripts/tune_engine_models.py` and the executed notebook tuned RF, GB and
+  HGB, logged to MLflow, and saved `models/engine_best.joblib`.
+- 38-page PDF with 11 figures, 11 tables, page numbers and code appendix;
+  executed HTML notebook with 16 code cells, 11 inline figures and 0 errors.
+- Both files copied to `…/Dr/capstone/interim/submission/`.
+- Remaining: cover fields (programme/cohort, repository URL) and the portal upload.
 
 ### If the interim is **not yet submitted**
 
@@ -187,13 +202,12 @@ re-skin is mechanical because the pipeline stages and tests already exist.
 
 ## 6. What I can do next, in order
 
-1. Rewrite registration, preparation and EDA for `engine_data.csv`.
-2. Add the Predict page and a standalone `scripts/train_pipeline.py`.
-3. Replace `ci.yml` with `pipeline.yml`, including artifact commit-back.
-4. Create the GitHub repo and push (needs D2).
-5. Deploy to Streamlit Community Cloud and capture the evidence pack (needs D2).
-6. Regenerate both reports with the final numbers.
+1. Fill the interim cover fields and submit the two files. **Interim work done.**
+2. Add the Streamlit Predict page (six inputs → DataFrame → committed model).
+3. Create `pipeline.yml` with the full ML steps and `contents: write` commit-back.
+4. Resolve D2, create the GitHub repo and push.
+5. Deploy to Streamlit Community Cloud and capture the evidence pack.
+6. Score the frozen engine test split once, then regenerate the final report.
 
-**Blocking inputs from you:** D1 (dataset), D2 (GitHub owner and visibility),
-D3 (interim already submitted?), D4 (exact dates). Everything else can proceed
-without waiting.
+**Blocking inputs from you:** D2 (GitHub owner/credentials), D4 (exact dates).
+Everything else can proceed without waiting.

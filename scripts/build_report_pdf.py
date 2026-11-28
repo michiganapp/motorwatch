@@ -148,9 +148,9 @@ def _read(path: Path) -> str:
 
 def render_html() -> str:
     text = _read(SOURCE)
-    text = text.replace("__CODE_REGISTER__", _read(ROOT / "scripts" / "register_data.py"))
-    text = text.replace("__CODE_PREPARE__", _read(ROOT / "scripts" / "prepare_data.py"))
-    text = text.replace("__CODE_TUNING__", _read(ROOT / "src" / "models" / "tuning.py"))
+    text = text.replace("__CODE_REGISTER__", _read(ROOT / "scripts" / "register_engine_data.py"))
+    text = text.replace("__CODE_PREPARE__", _read(ROOT / "scripts" / "prepare_engine_data.py"))
+    text = text.replace("__CODE_TUNING__", _read(ROOT / "src" / "engine" / "train.py"))
 
     body = markdown.markdown(
         text,

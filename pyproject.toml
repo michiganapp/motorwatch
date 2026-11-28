@@ -1,7 +1,7 @@
 [project]
 name = "motorwatch"
 version = "0.1.0"
-description = "Predictive maintenance capstone: AI4I detection, simulator, dashboard and MLOps"
+description = "Predictive maintenance capstone: official engine-data pipeline, detection, dashboard and MLOps"
 requires-python = ">=3.12"
 readme = "README.md"
 

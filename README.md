@@ -1,15 +1,18 @@
 # MotorWatch — Predictive Maintenance Capstone
 
-A reproducible, reviewer-facing predictive-maintenance proof of concept for a
-ten-motor assembly line.
+A reproducible predictive-maintenance pipeline built around the capstone's
+official engine sensor dataset, with the earlier AI4I work retained as a
+prototype/benchmark.
 
-**Status:** Final evaluation complete — Tier 1 detection on the frozen AI4I test
-split, Tier 2 early warning on held-out simulated runs, alert/audit layer, drift
-and retraining gates, evidence-only explanations and drafts of both reports.
-**Dataset:** AI4I 2020 (real, tabular, 10,000 readings, 3.39% failures).
-**Early warning:** demonstrated on a documented ten-motor replay simulator because
-AI4I has no timestamps. These results are labelled Tier 2 everywhere.
-**Not deployed yet:** Community Cloud URL and cold-start measurement are pending.
+**Status:** Interim submission rebuilt on the official `engine_data.csv`
+(19,535 readings, binary `Engine Condition`). The AI4I pipeline, simulator and
+final-test results below are from the earlier prototype and are **not** part of
+the official interim submission.
+**Dataset:** `data/engine_data.csv` — six engine sensors, 63.05% faulty readings.
+**Interim model:** tuned Gradient Boosting, validation ROC-AUC 0.6982, saved to
+`models/engine_best.joblib`. The test split is still frozen.
+**Deployment:** Streamlit Community Cloud is required by the final rubric;
+Codespaces is only a development/demo environment (see `docs/CODESPACES.md`).
 
 > **Not for safety-critical or autonomous use.** This is a teaching/demo project.
 
@@ -21,25 +24,32 @@ The interim deliverable covers data registration, EDA, data preparation and a
 tuned, MLflow-tracked model. It does **not** score the frozen test split.
 
 ```bash
-.venv/bin/python scripts/register_data.py   # validate data/ai4i2020.csv, print summary
-.venv/bin/python scripts/prepare_data.py    # clean + stratified 70/15/15 splits
-.venv/bin/python scripts/tune_models.py     # grid search + MLflow + saved model
-.venv/bin/python scripts/build_interim_notebook.py  # execute notebook, export HTML
-.venv/bin/python scripts/build_report_pdf.py        # styled PDF with page numbers
+.venv/bin/python scripts/register_engine_data.py  # validate data/engine_data.csv
+.venv/bin/python scripts/engine_eda.py             # Figures 1–5 + summary
+.venv/bin/python scripts/prepare_engine_data.py    # clean + stratified 70/15/15 splits
+.venv/bin/python scripts/tune_engine_models.py     # grid search + MLflow + saved model
+.venv/bin/python scripts/build_interim_notebook.py # execute notebook, export HTML
+.venv/bin/python scripts/build_report_pdf.py       # styled PDF with page numbers
 ```
 
 | Deliverable | Path |
 |---|---|
 | Interim report (PDF) | `docs/Raj_MotorWatch_InterimReport.pdf` |
 | Executed notebook (HTML) | `notebooks/Raj_MotorWatch_Notebook.html` |
-| Notebook source | `notebooks/MotorWatch_Interim.ipynb` |
+| Notebook source | `notebooks/Raj_MotorWatch_Notebook.ipynb` |
 | Report source | `docs/INTERIM_REPORT.md` |
-| Tuning results | `reports/tuning_results.json` |
-| Registration record | `reports/data_registration.json` |
-| Tuned model | `models/detection_tuned.joblib` |
+| Tuning results | `reports/engine_metrics.json` |
+| Registration record | `reports/engine_data_registration.json` |
+| EDA summary | `reports/engine_eda_summary.json` |
+| Tuned model | `models/engine_best.joblib` |
 
-CI (`.github/workflows/ci.yml`) runs the data job, uploads the splits as the
-`motorwatch-splits` artifact, and the model job downloads them before tuning.
+CI (`.github/workflows/ci.yml`) runs registration, EDA and preparation in the
+`data` job, uploads `data/processed/engine/` as the `motorwatch-engine-splits`
+artifact, and the `model` job downloads it before tuning.
+
+> The earlier AI4I artefacts (`reports/data_registration.json`,
+> `reports/tuning_results.json`, `models/detection_*.joblib`, simulator outputs)
+> are retained for provenance but are not the official interim evidence.
 
 **Codespaces:** `.devcontainer/devcontainer.json` provisions Python 3.12 and the
 dependencies; see `docs/CODESPACES.md`. Codespaces is a demo/development
@@ -235,6 +245,9 @@ motorwatch/
 | [`docs/FINAL_REPORT_DRAFT.md`](docs/FINAL_REPORT_DRAFT.md) | Full-report draft with final test results, limitations and demo checklist |
 | [`docs/FINAL_REPORT.md`](docs/FINAL_REPORT.md) | Full report outline and viva preparation |
 | [`docs/DECISION_LOG.md`](docs/DECISION_LOG.md) | Decisions and open questions |
+| [`docs/INTERIM_REPORT.md`](docs/INTERIM_REPORT.md) | Official interim report source (engine data) |
+| [`docs/SUBMISSION_PLAN.md`](docs/SUBMISSION_PLAN.md) | Interim and final submission plan |
+| [`docs/CODESPACES.md`](docs/CODESPACES.md) | Codespaces setup and its limits |
 | [`docs/REVIEW.md`](docs/REVIEW.md) | Review of the original `spec-details` artifacts |
 | [`reports/claims.md`](reports/claims.md) | Claim → evidence → tier register |
 
@@ -263,5 +276,9 @@ CC BY 4.0. See [`data/raw/README.md`](data/raw/README.md).
   explanation layer with permission-gated LLM hook and template fallback.
 - **Week 6 (done)** — final frozen test evaluation, latency/drift/agent checks,
   full-report draft and demo checklist.
-- **Remaining for the student** — title pages, official templates, deployed URL,
-  reviewer demo, and the four open decisions in `06_DECISION_LOG.md`.
+- **Remaining** — final engine-data evaluation and Streamlit Predict page,
+  `pipeline.yml` with commit-back, Streamlit Community Cloud URL, evidence pack,
+  and the cover fields in the interim report (programme/cohort, repository URL).
+- **GitHub finding** — the prior course repos use `michiganapp`; the authenticated
+  `gh` account is `oneteamus` and has read-only access to `michiganapp`. A push
+  requires the `michiganapp` credentials or approval to create under `oneteamus`.

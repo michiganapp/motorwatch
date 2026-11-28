@@ -1,0 +1,65 @@
+{
+  "rows": 19535,
+  "columns": 7,
+  "missing_values": 0,
+  "duplicate_rows": 0,
+  "target_counts": {
+    "1": 12317,
+    "0": 7218
+  },
+  "target_rate": 0.6305,
+  "sensor_ranges": {
+    "Engine rpm": {
+      "min": 61.0,
+      "max": 2239.0,
+      "mean": 791.239,
+      "std": 267.611
+    },
+    "Lub oil pressure": {
+      "min": 0.003384113,
+      "max": 7.265565536,
+      "mean": 3.304,
+      "std": 1.022
+    },
+    "Fuel pressure": {
+      "min": 0.003187131,
+      "max": 21.13832551,
+      "mean": 6.656,
+      "std": 2.761
+    },
+    "Coolant pressure": {
+      "min": 0.002482733,
+      "max": 7.478504946,
+      "mean": 2.335,
+      "std": 1.036
+    },
+    "lub oil temp": {
+      "min": 71.32197369,
+      "max": 89.58079551,
+      "mean": 77.643,
+      "std": 3.111
+    },
+    "Coolant temp": {
+      "min": 61.67332472,
+      "max": 195.5279116,
+      "mean": 78.427,
+      "std": 6.207
+    }
+  },
+  "range_violations": {
+    "Coolant temp": {
+      "count": 1,
+      "share": 5.1e-05,
+      "values": [
+        195.528
+      ]
+    }
+  },
+  "notes": [
+    "1 = faulty and 0 = healthy, following the problem statement.",
+    "The dataset has no timestamp or engine identifier.",
+    "One coolant-temperature reading above 120 C is treated as a sensor fault."
+  ],
+  "source": "engine_data.csv (capstone problem statement)",
+  "path": "data/engine_data.csv"
+}
