@@ -6,7 +6,7 @@
 
 ### Predictive maintenance on engine sensor data: data registration, exploratory analysis, preparation and model experimentation
 
-**Learner:** Raj
+**Learner:** Rajeesh Vengilatt
 
 **Programme / cohort:** [to be completed]
 

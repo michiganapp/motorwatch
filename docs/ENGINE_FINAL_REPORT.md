@@ -6,7 +6,7 @@
 
 ### A reproducible predictive-maintenance pipeline on official engine sensor data
 
-**Learner:** Raj
+**Learner:** Rajeesh Vengilatt
 
 **Programme / cohort:** [to be completed]
 

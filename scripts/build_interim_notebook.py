@@ -20,15 +20,15 @@ import nbformat as nbf
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK_DIR = ROOT / "notebooks"
-NOTEBOOK_PATH = NOTEBOOK_DIR / "Raj_MotorWatch_Notebook.ipynb"
-HTML_PATH = NOTEBOOK_DIR / "Raj_MotorWatch_Notebook.html"
+NOTEBOOK_PATH = NOTEBOOK_DIR / "Rajeesh_Vengilatt_MotorWatch_Notebook.ipynb"
+HTML_PATH = NOTEBOOK_DIR / "Rajeesh_Vengilatt_MotorWatch_Notebook.html"
 
 
 def cells() -> list[tuple[str, str]]:
     return [
         ("markdown", """# MotorWatch — Interim Project Notebook
 
-**Learner:** Raj
+**Learner:** Rajeesh Vengilatt
 **Project:** MotorWatch — predictive maintenance on engine sensor data
 **Scope:** data registration → exploratory analysis → data preparation →
 model building with experimentation tracking.

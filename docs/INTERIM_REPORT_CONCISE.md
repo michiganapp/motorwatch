@@ -6,7 +6,7 @@
 
 ### Predictive maintenance on official engine sensor data
 
-**Learner:** Raj · **Programme / cohort:** [to be completed]
+**Learner:** Rajeesh Vengilatt · **Programme / cohort:** [to be completed]
 
 **Date:** 28 November 2026 · **Repository:** https://github.com/michiganapp/motorwatch
 
@@ -22,9 +22,9 @@ Unplanned engine failure causes downtime, expensive repairs and safety risk. Mot
 
 The official dataset `engine_data.csv` contains **19,535 readings**: 12,317 faulty (63.05%) and 7,218 healthy, with no missing values. EDA found a weak but usable signal — fault rate falls from **88.3%** in the lowest RPM decile to **42.5%** in the highest — while temperatures differ by less than one degree between classes. One implausible coolant reading (195.53 °C) is flagged at registration and removed in preparation.
 
-The cleaned data is split 70/15/15 and persisted with SHA-256 hashes; CI publishes the splits as a workflow artifact. Three approved tree ensembles were tuned with stratified 3-fold grid search. **Gradient Boosting** was selected at validation ROC-AUC **0.6982** and PR-AUC **0.7953**. It is saved to `models/engine_best.joblib`, with every parameter and metric logged to MLflow.
+The cleaned data is split 70/15/15 and persisted with SHA-256 hashes; CI publishes the splits as a workflow artifact. Three approved tree ensembles were tuned with stratified 3-fold grid search. **Gradient Boosting** was selected at validation ROC-AUC **0.70** and PR-AUC **0.80**. It is saved to `models/engine_best.joblib`, with every parameter and metric logged to MLflow.
 
-The honest conclusion is that the signal is limited: validation accuracy 0.665 is only three points above the 63% majority baseline. The model is a decision aid, not a deployable high-precision detector.
+The honest conclusion is that the signal is limited: validation accuracy 0.67 is only three points above the 63% majority baseline. The model is a decision aid, not a deployable high-precision detector.
 
 ## 1. Business problem and objectives
 
@@ -34,7 +34,7 @@ A missed failure leaves an engine running toward a breakdown; an unnecessary ins
 
 ## 2. Data registration
 
-`scripts/register_engine_data.py` loads the canonical `data/engine_data.csv`, checks all seven expected columns, numeric sensor dtypes, a binary target, plausible operating ranges and a plausible faulty rate, then writes `reports/engine_data_registration.json`. Range breaches are allowed for at most 0.1% of rows so isolated sensor faults are flagged rather than silently accepted.
+**Methodology.** `scripts/register_engine_data.py` loads the canonical `data/engine_data.csv`, checks all seven expected columns, numeric sensor dtypes, a binary target, plausible operating ranges and a plausible faulty rate, then writes `reports/engine_data_registration.json`. Range breaches are allowed for at most 0.1% of rows so isolated sensor faults are flagged rather than silently accepted.
 
 **Table 1. Registration checks.**
 
@@ -61,7 +61,7 @@ Because faulty readings are the majority, an "always faulty" rule already scores
 
 ## 3. Exploratory data analysis
 
-### 3.1 Data collection and background
+**Methodology.** Univariate, bivariate and multivariate views were produced from the registered CSV; figures are saved at 200 dpi. ### 3.1 Data collection and background
 
 The dataset `engine_data.csv` was supplied with the capstone brief. It contains
 readings from small and large engines (vehicles, generators, compact machinery),
@@ -92,7 +92,7 @@ CSV into `reports/figures/`.
 
 ![Figure 3 — Correlation matrix](reports/figures/engine_04_correlation_heatmap.png)
 
-**Figure 3.** RPM has the largest association with condition (−0.268); no other sensor exceeds ±0.12.
+**Figure 3.** RPM has the largest association with condition (−0.27); no other sensor exceeds ±0.12.
 
 ### 3.6 Insights and observations
 
@@ -105,7 +105,7 @@ claims.
 
 ## 4. Data preparation
 
-`scripts/prepare_engine_data.py` loads the CSV directly from the repository's `data/` folder, removes the single implausible coolant reading, checks for duplicates (none found), derives four ratio features (`temp_diff`, `fuel_coolant_ratio`, `oil_fuel_ratio`, `rpm_per_oil_pressure`) and writes a stratified 70/15/15 split with a SHA-256 hash per split. All seven columns carry sensor or target information, so there was no unnecessary column to drop. A leakage guard rejects a non-finite matrix or the target in the feature list.
+**Methodology.** `scripts/prepare_engine_data.py` loads the CSV directly from the repository's `data/` folder, removes the single implausible coolant reading, checks for duplicates (none found), derives four ratio features (`temp_diff`, `fuel_coolant_ratio`, `oil_fuel_ratio`, `rpm_per_oil_pressure`) and writes a stratified 70/15/15 split with a SHA-256 hash per split. All seven columns carry sensor or target information, so there was no unnecessary column to drop. A leakage guard rejects a non-finite matrix or the target in the feature list.
 
 **Table 3. Persisted splits.**
 
@@ -128,33 +128,33 @@ The `data` job uploads `data/processed/engine/` as the `motorwatch-engine-splits
 
 ## 5. Model building with experimentation tracking
 
-Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC (appropriate because the classes are not severely imbalanced). The best configuration per family was refitted and scored once on validation; the winner was saved with joblib. **All 24 candidate parameter sets and their CV scores**, plus the three grid definitions, were logged to MLflow under `motorwatch-detection` (run `reports/engine_metrics.json`).
+**Methodology.** Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC (appropriate because the classes are not severely imbalanced). The best configuration per family was refitted and scored once on validation; the winner was saved with joblib. **All 24 candidate parameter sets and their CV scores**, plus the three grid definitions, were logged to MLflow under `motorwatch-detection` (run `reports/engine_metrics.json`).
 
 **Table 5. Tuning results (3-fold CV on train; validation once).**
 
 | Model | Candidates | CV ROC-AUC | Validation ROC-AUC | Validation F1 |
 |---|---|---|---|---|
-| **Gradient Boosting** | 8 | **0.7021** | **0.6982** | **0.7669** |
-| HistGradientBoosting | 8 | 0.7001 | 0.6962 | 0.6849 |
-| Random Forest | 8 | 0.6948 | 0.6876 | 0.7144 |
+| **Gradient Boosting** | 8 | **0.70** | **0.70** | **0.77** |
+| HistGradientBoosting | 8 | 0.70 | 0.70 | 0.68 |
+| Random Forest | 8 | 0.69 | 0.69 | 0.71 |
 
 ![Figure 4 — Tuned model comparison](reports/figures/engine_06_model_comparison.png)
 
-**Figure 4.** The three families are within 0.015 ROC-AUC; Gradient Boosting leads on both CV and validation.
+**Figure 4.** The three families are within 0.01 ROC-AUC; Gradient Boosting leads on both CV and validation.
 
 **Table 6. Selected configuration and validation metrics.**
 
 | Item | Value |
 |---|---|
 | Selected model | Gradient Boosting: learning_rate 0.03, max_depth 2, n_estimators 300 |
-| Threshold (validation F1) | 0.4262 |
-| Accuracy / precision / recall / F1 | 0.6645 / 0.6633 / 0.9502 / 0.7812 |
-| ROC-AUC / PR-AUC / Brier | 0.6982 / 0.7953 / 0.2070 |
+| Threshold (validation F1) | 0.43 |
+| Accuracy / precision / recall / F1 | 0.66 / 0.66 / 0.95 / 0.78 |
+| ROC-AUC / PR-AUC / Brier | 0.70 / 0.80 / 0.21 |
 | Saved artefact / MLflow run | `models/engine_best.joblib` · `reports/engine_metrics.json` |
 
 ![Figure 5 — Validation precision–recall curve](reports/figures/engine_08_pr_curve.png)
 
-**Figure 5.** Validation precision–recall curve (AP 0.795); the dashed line is the 63% prevalence baseline.
+**Figure 5.** Validation precision–recall curve (AP 0.80); the dashed line is the 63% prevalence baseline.
 
 ![Figure 6 — Permutation importance](reports/figures/engine_11_importance.png)
 
@@ -165,12 +165,12 @@ Three approved ensembles were tuned with explicit grids and stratified 3-fold cr
 1. **Do not deploy on accuracy.** "Always faulty" scores 63%; the selected model scores 66.5%. Report ROC-AUC and the precision–recall trade-off instead.
 2. **Use low RPM for triage, not verdicts.** The bottom decile fails 88% of the time, but the top decile still fails 43%.
 3. **Avoid temperature-only alerts.** Class medians differ by less than one degree.
-4. **Choose the threshold from cost.** The 0.4262 point flags 95% of faulty readings but also 82% of healthy ones.
+4. **Choose the threshold from cost.** The 0.43 point flags 95% of faulty readings but also 82% of healthy ones.
 5. **Invest in better evidence.** The three models differ by less than 0.02 ROC-AUC; service history or time-ordered readings would add more value than further tuning.
 
 ## 7. Limitations and risks
 
-The six sensors carry limited information (best ROC-AUC 0.698). Probabilities are poorly calibrated (Brier 0.207 versus 0.233 baseline). There is no time dimension, so no lead-time or remaining-useful-life claim is possible. The label mapping follows the problem statement, with no separate data dictionary supplied. Only one dataset and split were used, and the test set is intentionally unscored.
+The six sensors carry limited information (best ROC-AUC 0.70). Probabilities are poorly calibrated (Brier 0.21 versus 0.23 baseline). There is no time dimension, so no lead-time or remaining-useful-life claim is possible. The label mapping follows the problem statement, with no separate data dictionary supplied. Only one dataset and split were used, and the test set is intentionally unscored.
 
 ## 8. Conclusion and next steps
 

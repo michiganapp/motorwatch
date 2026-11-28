@@ -47,6 +47,12 @@ CI (`.github/workflows/ci.yml`) runs registration, EDA and preparation in the
 `data` job, uploads `data/processed/engine/` as the `motorwatch-engine-splits`
 artifact, and the `model` job downloads it before tuning.
 
+> Generated deliverables (`docs/*.pdf`, `docs/*.html`, `notebooks/*.ipynb`,
+> `notebooks/*.html`, `reports/`) and copied course references (`docs/course/`)
+> are **gitignored**. They remain on disk and can be regenerated with the
+> scripts above. The committed model artefacts are `models/engine_best.joblib`
+> and `models/engine_build_info.json`.
+
 > The earlier AI4I artefacts (`reports/data_registration.json`,
 > `reports/tuning_results.json`, `models/detection_*.joblib`, simulator outputs)
 > are retained for provenance but are not the official interim evidence.

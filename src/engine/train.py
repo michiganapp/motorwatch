@@ -49,6 +49,7 @@ from src.engine.schema import FEATURES
 
 ENGINE_MODEL_PATH = MODELS_DIR / "engine_best.joblib"
 ENGINE_METRICS_PATH = REPORTS_DIR / "engine_metrics.json"
+ENGINE_BUILD_INFO_PATH = MODELS_DIR / "engine_build_info.json"
 
 CV_FOLDS = 3
 COLORS = {"Random Forest": "#6366f1", "Gradient Boosting": "#f59e0b", "HistGradientBoosting": "#10b981"}
@@ -334,4 +335,19 @@ def train_engine(
 
     metrics["mlflow_run_id"] = run_id
     ENGINE_METRICS_PATH.write_text(json.dumps(metrics, indent=2, default=str), encoding="utf-8")
+
+    # Small tracked file for the workflow's commit-back step; reports/ is gitignored.
+    build_info = {
+        "generated_at": metrics["generated_at"],
+        "model": selected_name,
+        "model_path": str(ENGINE_MODEL_PATH.relative_to(ROOT)),
+        "mlflow_run_id": run_id,
+        "threshold": metrics["threshold"],
+        "validation_roc_auc": validation_metrics["roc_auc"],
+        "validation_pr_auc": validation_metrics["pr_auc"],
+        "validation_f1": validation_metrics["f1"],
+        "features": len(FEATURES),
+        "candidates": sum(row["Candidates"] for row in rows),
+    }
+    ENGINE_BUILD_INFO_PATH.write_text(json.dumps(build_info, indent=2), encoding="utf-8")
     return metrics

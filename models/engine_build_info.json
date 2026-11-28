@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-11-28T15:38:25.456371+00:00",
+  "model": "Gradient Boosting",
+  "model_path": "models/engine_best.joblib",
+  "mlflow_run_id": "6e680320354b4d6094f62890796f9fd1",
+  "threshold": 0.4262,
+  "validation_roc_auc": 0.6982,
+  "validation_pr_auc": 0.7953,
+  "validation_f1": 0.7812,
+  "features": 10,
+  "candidates": 24
+}
