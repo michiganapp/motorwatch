@@ -10,6 +10,7 @@ from src.engine.data import (
     load_engine,
     load_engine_splits,
     make_engine_splits,
+    save_engine_splits,
     validate_engine,
 )
 from src.engine.features import build_engine_features
@@ -61,10 +62,15 @@ def test_features_exclude_target_and_are_finite(engine_frame):
     assert X.notna().all().all()
 
 
-def test_persisted_splits_are_loadable():
-    splits = load_engine_splits()
-    assert set(splits) == {"train", "validation", "test"}
-    assert all(len(frame) > 0 for frame in splits.values())
+def test_persisted_splits_are_loadable(tmp_path):
+    # Splits are gitignored, so a fresh clone must create them before loading.
+    raw = load_engine()
+    cleaned, _ = clean_engine(raw)
+    splits = make_engine_splits(cleaned)
+    save_engine_splits(splits, engine_manifest(splits), tmp_path)
+    loaded = load_engine_splits(tmp_path)
+    assert set(loaded) == {"train", "validation", "test"}
+    assert all(len(frame) > 0 for frame in loaded.values())
 
 
 def test_three_approved_model_families():
