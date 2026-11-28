@@ -317,7 +317,7 @@ claims.</p>
 
 <p>The <code>data</code> job uploads <code>data/processed/engine/</code> as the <code>motorwatch-engine-splits</code> workflow artifact; the <code>model</code> job downloads it before tuning. A validation split is added beyond the rubric's train/test requirement so model and threshold choices never touch the test set.</p>
 <h2>5. Model building with experimentation tracking</h2>
-<p>Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC (appropriate because the classes are not severely imbalanced). The best configuration per family was refitted and scored once on validation; the winner was saved with joblib. <strong>All 24 candidate parameter sets and their CV scores</strong>, plus the three grid definitions, were logged to MLflow under <code>motorwatch-detection</code> (run <code>8c55093cfce146ea95d28e90e209386b</code>).</p>
+<p>Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC (appropriate because the classes are not severely imbalanced). The best configuration per family was refitted and scored once on validation; the winner was saved with joblib. <strong>All 24 candidate parameter sets and their CV scores</strong>, plus the three grid definitions, were logged to MLflow under <code>motorwatch-detection</code> (run <code>reports/engine_metrics.json</code>).</p>
 <div class="keep"><p><strong>Table 5. Tuning results (3-fold CV on train; validation once).</strong></p><table>
 <thead>
 <tr>
@@ -381,7 +381,7 @@ claims.</p>
 </tr>
 <tr>
 <td>Saved artefact / MLflow run</td>
-<td><code>models/engine_best.joblib</code> · <code>8c55093cfce146ea95d28e90e209386b</code></td>
+<td><code>models/engine_best.joblib</code> · <code>reports/engine_metrics.json</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -490,7 +490,7 @@ metrics = train_engine(splits["train"], splits["validation"])
 <tr>
 <td>§5 Model and tracking</td>
 <td>Notebook §4</td>
-<td>MLflow run <code>8c55093cfce146ea95d28e90e209386b</code>, <code>reports/engine_metrics.json</code></td>
+<td>MLflow run <code>reports/engine_metrics.json</code>, <code>reports/engine_metrics.json</code></td>
 </tr>
 </tbody>
 </table></div>

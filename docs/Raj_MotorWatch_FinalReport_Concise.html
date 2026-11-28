@@ -230,7 +230,7 @@ persisted with SHA-256 hashes; the test hash is verified again before final
 scoring. CI passes the split directory between jobs as the
 <code>motorwatch-engine-splits</code> artifact.</p>
 <h2>4. Model building and tracking</h2>
-<p>Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation, then saved with joblib. All 24 candidate parameter sets, their CV scores and the three grid definitions were logged to MLflow run <code>8c55093cfce146ea95d28e90e209386b</code>.</p>
+<p>Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation, then saved with joblib. All 24 candidate parameter sets, their CV scores and the three grid definitions were logged to MLflow run <code>reports/engine_metrics.json</code>.</p>
 <div class="keep"><p><strong>Table 3. Tuning results.</strong></p><table>
 <thead>
 <tr>
@@ -286,7 +286,7 @@ scoring. CI passes the split directory between jobs as the
 </tr>
 <tr>
 <td>Saved artefact / MLflow run</td>
-<td><code>models/engine_best.joblib</code> · <code>8c55093cfce146ea95d28e90e209386b</code></td>
+<td><code>models/engine_best.joblib</code> · <code>reports/engine_metrics.json</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -654,7 +654,7 @@ probability = float(model.predict_proba(X)[0, 1])
 </tr>
 <tr>
 <td>Lineage</td>
-<td><code>models/engine_best.joblib</code>, MLflow <code>8c55093cfce146ea95d28e90e209386b</code></td>
+<td><code>models/engine_best.joblib</code>, MLflow <code>reports/engine_metrics.json</code></td>
 </tr>
 </tbody>
 </table></div>

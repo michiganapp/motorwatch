@@ -103,7 +103,7 @@ scoring. CI passes the split directory between jobs as the
 
 ## 4. Model building and tracking
 
-Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation, then saved with joblib. All 24 candidate parameter sets, their CV scores and the three grid definitions were logged to MLflow run `8c55093cfce146ea95d28e90e209386b`.
+Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation, then saved with joblib. All 24 candidate parameter sets, their CV scores and the three grid definitions were logged to MLflow run `reports/engine_metrics.json`.
 
 **Table 3. Tuning results.**
 
@@ -123,7 +123,7 @@ Three approved ensembles were tuned with explicit grids and stratified 3-fold cr
 |---|---|
 | Hyperparameters | learning_rate 0.03, max_depth 2, n_estimators 300 |
 | Features / validation threshold | 6 sensors + 4 ratios / 0.4262 |
-| Saved artefact / MLflow run | `models/engine_best.joblib` · `8c55093cfce146ea95d28e90e209386b` |
+| Saved artefact / MLflow run | `models/engine_best.joblib` · `reports/engine_metrics.json` |
 
 ## 5. Implementation and deployment
 
@@ -288,7 +288,7 @@ The full source and the executed notebook HTML are separate repository artefacts
 | Test ROC-AUC / PR-AUC | 0.699 / 0.798 (raw) |
 | Test precision / recall | 0.660 / 0.944 at threshold 0.4262 |
 | Limitations | Weak signal, poor calibration, no time dimension |
-| Lineage | `models/engine_best.joblib`, MLflow `8c55093cfce146ea95d28e90e209386b` |
+| Lineage | `models/engine_best.joblib`, MLflow `reports/engine_metrics.json` |
 
 ## Appendix E — Analysis evidence index
 

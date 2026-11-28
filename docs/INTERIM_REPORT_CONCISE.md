@@ -128,7 +128,7 @@ The `data` job uploads `data/processed/engine/` as the `motorwatch-engine-splits
 
 ## 5. Model building with experimentation tracking
 
-Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC (appropriate because the classes are not severely imbalanced). The best configuration per family was refitted and scored once on validation; the winner was saved with joblib. **All 24 candidate parameter sets and their CV scores**, plus the three grid definitions, were logged to MLflow under `motorwatch-detection` (run `8c55093cfce146ea95d28e90e209386b`).
+Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC (appropriate because the classes are not severely imbalanced). The best configuration per family was refitted and scored once on validation; the winner was saved with joblib. **All 24 candidate parameter sets and their CV scores**, plus the three grid definitions, were logged to MLflow under `motorwatch-detection` (run `reports/engine_metrics.json`).
 
 **Table 5. Tuning results (3-fold CV on train; validation once).**
 
@@ -150,7 +150,7 @@ Three approved ensembles were tuned with explicit grids and stratified 3-fold cr
 | Threshold (validation F1) | 0.4262 |
 | Accuracy / precision / recall / F1 | 0.6645 / 0.6633 / 0.9502 / 0.7812 |
 | ROC-AUC / PR-AUC / Brier | 0.6982 / 0.7953 / 0.2070 |
-| Saved artefact / MLflow run | `models/engine_best.joblib` · `8c55093cfce146ea95d28e90e209386b` |
+| Saved artefact / MLflow run | `models/engine_best.joblib` · `reports/engine_metrics.json` |
 
 ![Figure 5 — Validation precision–recall curve](reports/figures/engine_08_pr_curve.png)
 
@@ -228,4 +228,4 @@ metrics = train_engine(splits["train"], splits["validation"])
 | §2 Registration | Notebook §1 | `reports/engine_data_registration.json` |
 | §3 EDA | Notebook §2 | `reports/engine_eda_summary.json`, `reports/figures/engine_01–05.png` |
 | §4 Preparation | Notebook §3 | `data/processed/engine/split_manifest.json`, CI artifact |
-| §5 Model and tracking | Notebook §4 | MLflow run `8c55093cfce146ea95d28e90e209386b`, `reports/engine_metrics.json` |
+| §5 Model and tracking | Notebook §4 | MLflow run `reports/engine_metrics.json`, `reports/engine_metrics.json` |
