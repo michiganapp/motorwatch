@@ -219,16 +219,35 @@ img { max-height: 150mm; }
 
 <p>Because faulty readings are the majority, an "always faulty" rule already scores 63%. Accuracy is therefore rejected as the headline metric.</p>
 <h2>3. Exploratory data analysis</h2>
-<p>Univariate views describe each sensor, bivariate views compare sensors with condition, and multivariate views use a correlation matrix and standardised profile. All figures are generated from the registered CSV into <code>reports/figures/</code>.</p>
+<h3>3.1 Data collection and background</h3>
+<p>The dataset <code>engine_data.csv</code> was supplied with the capstone brief. It contains
+readings from small and large engines (vehicles, generators, compact machinery),
+with six sensors and a binary condition label. It has no timestamp or engine
+identifier, so it can support detection but not lead-time analysis. Full
+collection details and registration output are in
+<code>reports/engine_data_registration.json</code> and notebook Section 1.</p>
+<h3>3.2 Data overview</h3>
+<p>There are 19,535 rows, 7 columns, no missing values, and 63.05% faulty readings.
+Table 2 gives the sensor ranges. All figures are generated from the registered
+CSV into <code>reports/figures/</code>.</p>
+<h3>3.3 Univariate analysis</h3>
 <p><img alt="Figure 1 — Engine condition balance" src="reports/figures/engine_01_class_balance.png"/></p>
 <p><strong>Figure 1.</strong> Faulty readings are the majority class (63.05%), so accuracy is a weak headline metric.</p>
+<h3>3.4 Bivariate analysis</h3>
 <p><img alt="Figure 2 — Sensor readings by condition" src="reports/figures/engine_03_sensor_by_condition.png"/></p>
 <p><strong>Figure 2.</strong> Faulty engines run at lower RPM (mean 736 vs 885) and slightly higher fuel pressure (6.90 vs 6.24 bar). Temperatures differ by less than one degree.</p>
+<h3>3.5 Multivariate analysis</h3>
 <p><img alt="Figure 3 — Correlation matrix" src="reports/figures/engine_04_correlation_heatmap.png"/></p>
 <p><strong>Figure 3.</strong> RPM has the largest association with condition (−0.268); no other sensor exceeds ±0.12.</p>
-<p><strong>Insights.</strong> (1) The bottom RPM decile fails at 88.3%, versus 42.5% in the top decile — low RPM is the clearest risk marker. (2) Pressures add a weak, consistent signal but are unsafe as standalone thresholds. (3) Temperatures barely separate the classes; temperature-only alerts would mostly be false alarms. (4) There is no timestamp or engine identifier, so the data supports detection, not lead-time claims.</p>
+<h3>3.6 Insights and observations</h3>
+<p>(1) The bottom RPM decile fails at 88.3%, versus 42.5% in the top decile — low
+RPM is the clearest risk marker. (2) Pressures add a weak, consistent signal but
+are unsafe as standalone thresholds. (3) Temperatures barely separate the
+classes; temperature-only alerts would mostly be false alarms. (4) There is no
+timestamp or engine identifier, so the data supports detection, not lead-time
+claims.</p>
 <h2>4. Data preparation</h2>
-<p><code>scripts/prepare_engine_data.py</code> removes the single implausible coolant reading, checks for duplicates (none found), derives four ratio features (<code>temp_diff</code>, <code>fuel_coolant_ratio</code>, <code>oil_fuel_ratio</code>, <code>rpm_per_oil_pressure</code>) and writes a stratified 70/15/15 split with a SHA-256 hash per split. A leakage guard rejects a non-finite matrix or the target in the feature list.</p>
+<p><code>scripts/prepare_engine_data.py</code> loads the CSV directly from the repository's <code>data/</code> folder, removes the single implausible coolant reading, checks for duplicates (none found), derives four ratio features (<code>temp_diff</code>, <code>fuel_coolant_ratio</code>, <code>oil_fuel_ratio</code>, <code>rpm_per_oil_pressure</code>) and writes a stratified 70/15/15 split with a SHA-256 hash per split. All seven columns carry sensor or target information, so there was no unnecessary column to drop. A leakage guard rejects a non-finite matrix or the target in the feature list.</p>
 <div class="keep"><p><strong>Table 3. Persisted splits.</strong></p><table>
 <thead>
 <tr>
@@ -298,7 +317,7 @@ img { max-height: 150mm; }
 
 <p>The <code>data</code> job uploads <code>data/processed/engine/</code> as the <code>motorwatch-engine-splits</code> workflow artifact; the <code>model</code> job downloads it before tuning. A validation split is added beyond the rubric's train/test requirement so model and threshold choices never touch the test set.</p>
 <h2>5. Model building with experimentation tracking</h2>
-<p>Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC (appropriate because the classes are not severely imbalanced). The best configuration per family was refitted and scored once on validation; the winner was saved with joblib. Parameters, fold scores and metrics were logged to MLflow under <code>motorwatch-detection</code>.</p>
+<p>Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC (appropriate because the classes are not severely imbalanced). The best configuration per family was refitted and scored once on validation; the winner was saved with joblib. <strong>All 24 candidate parameter sets and their CV scores</strong>, plus the three grid definitions, were logged to MLflow under <code>motorwatch-detection</code> (run <code>8c55093cfce146ea95d28e90e209386b</code>).</p>
 <div class="keep"><p><strong>Table 5. Tuning results (3-fold CV on train; validation once).</strong></p><table>
 <thead>
 <tr>
@@ -362,7 +381,7 @@ img { max-height: 150mm; }
 </tr>
 <tr>
 <td>Saved artefact / MLflow run</td>
-<td><code>models/engine_best.joblib</code> · <code>41cd7d20d7c24e8785a103dc7e9ad108</code></td>
+<td><code>models/engine_best.joblib</code> · <code>8c55093cfce146ea95d28e90e209386b</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -428,17 +447,50 @@ metrics = train_engine(splits["train"], splits["validation"])
 <tr>
 <td>Data preparation</td>
 <td>10</td>
-<td>Section 4; Table 3; split manifest and CI artifact</td>
+<td>Section 4; Tables 3–4; split manifest and CI artifact</td>
 </tr>
 <tr>
 <td>Model building and tracking</td>
 <td>8</td>
-<td>Section 5; Tables 4–5; MLflow run and saved model</td>
+<td>Section 5; Tables 5–6; 24 logged candidates, MLflow run and saved model</td>
 </tr>
 <tr>
 <td>Business report quality</td>
 <td>6</td>
 <td>This PDF, numbered figures/tables, appendix</td>
+</tr>
+</tbody>
+</table></div>
+
+<h2>Appendix D — Analysis evidence index</h2>
+<div class="keep"><p><strong>Table 8. Where the detailed research and analysis can be inspected.</strong></p><table>
+<thead>
+<tr>
+<th>PDF section</th>
+<th>Executed notebook</th>
+<th>Machine record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>§2 Registration</td>
+<td>Notebook §1</td>
+<td><code>reports/engine_data_registration.json</code></td>
+</tr>
+<tr>
+<td>§3 EDA</td>
+<td>Notebook §2</td>
+<td><code>reports/engine_eda_summary.json</code>, <code>reports/figures/engine_01–05.png</code></td>
+</tr>
+<tr>
+<td>§4 Preparation</td>
+<td>Notebook §3</td>
+<td><code>data/processed/engine/split_manifest.json</code>, CI artifact</td>
+</tr>
+<tr>
+<td>§5 Model and tracking</td>
+<td>Notebook §4</td>
+<td>MLflow run <code>8c55093cfce146ea95d28e90e209386b</code>, <code>reports/engine_metrics.json</code></td>
 </tr>
 </tbody>
 </table></div>

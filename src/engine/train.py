@@ -210,6 +210,7 @@ def train_engine(
 
     cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=SEED)
     fitted: dict[str, Any] = {}
+    searches: dict[str, GridSearchCV] = {}
     rows = []
     for name, (estimator, grid) in model_grids().items():
         search = GridSearchCV(
@@ -217,6 +218,7 @@ def train_engine(
         )
         search.fit(X_train, y_train)
         fitted[name] = search.best_estimator_
+        searches[name] = search
         val_prob = search.best_estimator_.predict_proba(X_val)[:, 1]
         best_index = int(search.best_index_)
         folds = [
@@ -300,6 +302,19 @@ def train_engine(
                     "candidates": sum(row["Candidates"] for row in rows),
                 }
             )
+
+            # Log every candidate's parameters and CV score, not just the winner.
+            for name, search in searches.items():
+                slug = name.lower().replace(" ", "_")
+                params[f"{slug}_grid"] = json.dumps(search.param_grid, default=str)
+                for index, candidate in enumerate(search.cv_results_["params"]):
+                    prefix = f"{slug}_c{index}"
+                    params[f"{prefix}_params"] = json.dumps(candidate, default=str)
+                    mlflow.log_metric(
+                        f"{prefix}_cv_roc_auc",
+                        float(search.cv_results_["mean_test_score"][index]),
+                    )
+
             mlflow.log_params(params)
             mlflow.log_metrics(
                 {

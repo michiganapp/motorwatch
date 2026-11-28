@@ -173,7 +173,22 @@ img { max-height: 150mm; }
 </table></div>
 
 <h2>3. Exploratory data analysis and preparation</h2>
-<p>Univariate, bivariate and multivariate views were generated from the registered CSV. Four ratio features were derived: <code>temp_diff</code>, <code>fuel_coolant_ratio</code>, <code>oil_fuel_ratio</code> and <code>rpm_per_oil_pressure</code>.</p>
+<h3>3.1 Data collection and background</h3>
+<p>The capstone brief supplied <code>engine_data.csv</code> for small and large engines; it has
+six sensor readings and a binary condition label, with no timestamps or engine
+identifiers. Collection and registration details are in notebook Section 1 and
+<code>reports/engine_data_registration.json</code>.</p>
+<h3>3.2 Data overview</h3>
+<p>The registered file has 19,535 rows, 7 columns and 63.05% faulty readings; see
+Table 1. All EDA figures are generated from this registered CSV.</p>
+<h3>3.3 Univariate analysis</h3>
+<p>The class-balance and sensor-distribution figures show that faulty readings are
+the majority and that only the RPM distribution shifts visibly between classes.</p>
+<h3>3.4 Bivariate analysis</h3>
+<p>Faulty engines have mean RPM 736 versus 885 for healthy engines and slightly
+higher fuel pressure (6.90 vs 6.24 bar); temperatures differ by less than one
+degree.</p>
+<h3>3.5 Multivariate analysis</h3>
 <p><img alt="Figure 1 — Sensor correlation matrix" src="reports/figures/engine_04_correlation_heatmap.png"/></p>
 <p><strong>Figure 1.</strong> RPM has the largest association with condition (−0.268); no other sensor exceeds ±0.12.</p>
 <div class="keep"><p><strong>Table 2. EDA findings and business meaning.</strong></p><table>
@@ -203,9 +218,19 @@ img { max-height: 150mm; }
 </tbody>
 </table></div>
 
-<p>The 70/15/15 split is stratified and persisted with SHA-256 hashes; the test hash is verified again before final scoring. CI passes the split directory between jobs as the <code>motorwatch-engine-splits</code> artifact.</p>
+<h3>3.6 Insights and observations</h3>
+<p>Low RPM is the clearest risk marker; pressures help only in combination;
+temperatures cannot support a standalone alert; and the absence of timestamps
+rules out lead-time claims.</p>
+<h3>3.7 Preparation</h3>
+<p>Four ratio features were derived: <code>temp_diff</code>, <code>fuel_coolant_ratio</code>,
+<code>oil_fuel_ratio</code> and <code>rpm_per_oil_pressure</code>. No identifier or constant column
+existed, so no column was dropped. The 70/15/15 split is stratified and
+persisted with SHA-256 hashes; the test hash is verified again before final
+scoring. CI passes the split directory between jobs as the
+<code>motorwatch-engine-splits</code> artifact.</p>
 <h2>4. Model building and tracking</h2>
-<p>Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation, then saved with joblib. Parameters, fold scores and metrics were logged to MLflow.</p>
+<p>Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation, then saved with joblib. All 24 candidate parameter sets, their CV scores and the three grid definitions were logged to MLflow run <code>8c55093cfce146ea95d28e90e209386b</code>.</p>
 <div class="keep"><p><strong>Table 3. Tuning results.</strong></p><table>
 <thead>
 <tr>
@@ -261,7 +286,7 @@ img { max-height: 150mm; }
 </tr>
 <tr>
 <td>Saved artefact / MLflow run</td>
-<td><code>models/engine_best.joblib</code> · <code>41cd7d20d7c24e8785a103dc7e9ad108</code></td>
+<td><code>models/engine_best.joblib</code> · <code>8c55093cfce146ea95d28e90e209386b</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -527,6 +552,147 @@ probability = float(model.predict_proba(X)[0, 1])
 <td>Business report quality</td>
 <td>6</td>
 <td>This PDF, numbered figures/tables, appendix</td>
+</tr>
+</tbody>
+</table></div>
+
+<h2>Appendix D — Data dictionary and model card</h2>
+<div class="keep"><p><strong>Table 11. Data dictionary (<code>engine_data.csv</code>).</strong></p><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Range after cleaning</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine rpm</td>
+<td>integer</td>
+<td>61–2,239</td>
+<td>Crankshaft speed</td>
+</tr>
+<tr>
+<td>Lub oil pressure</td>
+<td>float</td>
+<td>0–7.27 bar</td>
+<td>Lubricating-oil pressure</td>
+</tr>
+<tr>
+<td>Fuel pressure</td>
+<td>float</td>
+<td>0–21.14 bar</td>
+<td>Fuel supply pressure</td>
+</tr>
+<tr>
+<td>Coolant pressure</td>
+<td>float</td>
+<td>0–7.48 bar</td>
+<td>Coolant pressure</td>
+</tr>
+<tr>
+<td>lub oil temp</td>
+<td>float</td>
+<td>71.32–89.58 °C</td>
+<td>Oil temperature</td>
+</tr>
+<tr>
+<td>Coolant temp</td>
+<td>float</td>
+<td>61.67–120 °C</td>
+<td>Coolant temperature</td>
+</tr>
+<tr>
+<td>Engine Condition</td>
+<td>binary</td>
+<td>0 / 1</td>
+<td>0 healthy, 1 faulty</td>
+</tr>
+</tbody>
+</table></div>
+
+<div class="keep"><p><strong>Table 12. Model card.</strong></p><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td>Gradient Boosting: 300 trees, depth 2, learning rate 0.03</td>
+</tr>
+<tr>
+<td>Inputs</td>
+<td>Six sensors + four ratios</td>
+</tr>
+<tr>
+<td>Training data</td>
+<td>13,673 rows (stratified 70%)</td>
+</tr>
+<tr>
+<td>Intended use</td>
+<td>Prioritise inspection; decision aid only</td>
+</tr>
+<tr>
+<td>Out of scope</td>
+<td>Autonomous control, lead time, RUL, safety-critical use</td>
+</tr>
+<tr>
+<td>Test ROC-AUC / PR-AUC</td>
+<td>0.699 / 0.798 (raw)</td>
+</tr>
+<tr>
+<td>Test precision / recall</td>
+<td>0.660 / 0.944 at threshold 0.4262</td>
+</tr>
+<tr>
+<td>Limitations</td>
+<td>Weak signal, poor calibration, no time dimension</td>
+</tr>
+<tr>
+<td>Lineage</td>
+<td><code>models/engine_best.joblib</code>, MLflow <code>8c55093cfce146ea95d28e90e209386b</code></td>
+</tr>
+</tbody>
+</table></div>
+
+<h2>Appendix E — Analysis evidence index</h2>
+<div class="keep"><p><strong>Table 13. Detailed analysis locations.</strong></p><table>
+<thead>
+<tr>
+<th>PDF section</th>
+<th>Executed notebook</th>
+<th>Machine record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>§2–3 Data and EDA</td>
+<td>Notebook §§1–2</td>
+<td><code>reports/engine_data_registration.json</code>, <code>engine_eda_summary.json</code>, figures <code>engine_01–05</code></td>
+</tr>
+<tr>
+<td>§4 Model and tracking</td>
+<td>Notebook §4</td>
+<td>MLflow run above, <code>reports/engine_metrics.json</code></td>
+</tr>
+<tr>
+<td>§7 Final test</td>
+<td>— (scored once)</td>
+<td><code>reports/engine_final_metrics.json</code>, figures <code>engine_12–13</code></td>
+</tr>
+<tr>
+<td>§5 Deployment</td>
+<td>—</td>
+<td><code>pages/1_Predict.py</code>, <code>requirements.txt</code></td>
+</tr>
+<tr>
+<td>§6 Workflow</td>
+<td>—</td>
+<td><code>.github/workflows/pipeline.yml</code></td>
 </tr>
 </tbody>
 </table></div>

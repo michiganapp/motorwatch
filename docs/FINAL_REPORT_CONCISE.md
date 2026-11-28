@@ -49,7 +49,30 @@ The canonical file `data/engine_data.csv` is validated by `scripts/register_engi
 
 ## 3. Exploratory data analysis and preparation
 
-Univariate, bivariate and multivariate views were generated from the registered CSV. Four ratio features were derived: `temp_diff`, `fuel_coolant_ratio`, `oil_fuel_ratio` and `rpm_per_oil_pressure`.
+### 3.1 Data collection and background
+
+The capstone brief supplied `engine_data.csv` for small and large engines; it has
+six sensor readings and a binary condition label, with no timestamps or engine
+identifiers. Collection and registration details are in notebook Section 1 and
+`reports/engine_data_registration.json`.
+
+### 3.2 Data overview
+
+The registered file has 19,535 rows, 7 columns and 63.05% faulty readings; see
+Table 1. All EDA figures are generated from this registered CSV.
+
+### 3.3 Univariate analysis
+
+The class-balance and sensor-distribution figures show that faulty readings are
+the majority and that only the RPM distribution shifts visibly between classes.
+
+### 3.4 Bivariate analysis
+
+Faulty engines have mean RPM 736 versus 885 for healthy engines and slightly
+higher fuel pressure (6.90 vs 6.24 bar); temperatures differ by less than one
+degree.
+
+### 3.5 Multivariate analysis
 
 ![Figure 1 — Sensor correlation matrix](reports/figures/engine_04_correlation_heatmap.png)
 
@@ -63,11 +86,24 @@ Univariate, bivariate and multivariate views were generated from the registered 
 | Fuel pressure slightly higher when faulty | 6.90 vs 6.24 bar | Useful in combination only |
 | Temperatures nearly equal | ≤ 1 °C class difference | Temperature-only alerts would fail |
 
-The 70/15/15 split is stratified and persisted with SHA-256 hashes; the test hash is verified again before final scoring. CI passes the split directory between jobs as the `motorwatch-engine-splits` artifact.
+### 3.6 Insights and observations
+
+Low RPM is the clearest risk marker; pressures help only in combination;
+temperatures cannot support a standalone alert; and the absence of timestamps
+rules out lead-time claims.
+
+### 3.7 Preparation
+
+Four ratio features were derived: `temp_diff`, `fuel_coolant_ratio`,
+`oil_fuel_ratio` and `rpm_per_oil_pressure`. No identifier or constant column
+existed, so no column was dropped. The 70/15/15 split is stratified and
+persisted with SHA-256 hashes; the test hash is verified again before final
+scoring. CI passes the split directory between jobs as the
+`motorwatch-engine-splits` artifact.
 
 ## 4. Model building and tracking
 
-Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation, then saved with joblib. Parameters, fold scores and metrics were logged to MLflow.
+Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation, then saved with joblib. All 24 candidate parameter sets, their CV scores and the three grid definitions were logged to MLflow run `8c55093cfce146ea95d28e90e209386b`.
 
 **Table 3. Tuning results.**
 
@@ -87,7 +123,7 @@ Three approved ensembles were tuned with explicit grids and stratified 3-fold cr
 |---|---|
 | Hyperparameters | learning_rate 0.03, max_depth 2, n_estimators 300 |
 | Features / validation threshold | 6 sensors + 4 ratios / 0.4262 |
-| Saved artefact / MLflow run | `models/engine_best.joblib` · `41cd7d20d7c24e8785a103dc7e9ad108` |
+| Saved artefact / MLflow run | `models/engine_best.joblib` · `8c55093cfce146ea95d28e90e209386b` |
 
 ## 5. Implementation and deployment
 
@@ -225,3 +261,43 @@ The full source and the executed notebook HTML are separate repository artefacts
 | Output evaluation | 8 | Section 7, links and screenshots (pending) |
 | Actionable insights | 4 | Section 8 |
 | Business report quality | 6 | This PDF, numbered figures/tables, appendix |
+
+## Appendix D — Data dictionary and model card
+
+**Table 11. Data dictionary (`engine_data.csv`).**
+
+| Field | Type | Range after cleaning | Meaning |
+|---|---|---|---|
+| Engine rpm | integer | 61–2,239 | Crankshaft speed |
+| Lub oil pressure | float | 0–7.27 bar | Lubricating-oil pressure |
+| Fuel pressure | float | 0–21.14 bar | Fuel supply pressure |
+| Coolant pressure | float | 0–7.48 bar | Coolant pressure |
+| lub oil temp | float | 71.32–89.58 °C | Oil temperature |
+| Coolant temp | float | 61.67–120 °C | Coolant temperature |
+| Engine Condition | binary | 0 / 1 | 0 healthy, 1 faulty |
+
+**Table 12. Model card.**
+
+| Item | Value |
+|---|---|
+| Model | Gradient Boosting: 300 trees, depth 2, learning rate 0.03 |
+| Inputs | Six sensors + four ratios |
+| Training data | 13,673 rows (stratified 70%) |
+| Intended use | Prioritise inspection; decision aid only |
+| Out of scope | Autonomous control, lead time, RUL, safety-critical use |
+| Test ROC-AUC / PR-AUC | 0.699 / 0.798 (raw) |
+| Test precision / recall | 0.660 / 0.944 at threshold 0.4262 |
+| Limitations | Weak signal, poor calibration, no time dimension |
+| Lineage | `models/engine_best.joblib`, MLflow `8c55093cfce146ea95d28e90e209386b` |
+
+## Appendix E — Analysis evidence index
+
+**Table 13. Detailed analysis locations.**
+
+| PDF section | Executed notebook | Machine record |
+|---|---|---|
+| §2–3 Data and EDA | Notebook §§1–2 | `reports/engine_data_registration.json`, `engine_eda_summary.json`, figures `engine_01–05` |
+| §4 Model and tracking | Notebook §4 | MLflow run above, `reports/engine_metrics.json` |
+| §7 Final test | — (scored once) | `reports/engine_final_metrics.json`, figures `engine_12–13` |
+| §5 Deployment | — | `pages/1_Predict.py`, `requirements.txt` |
+| §6 Workflow | — | `.github/workflows/pipeline.yml` |

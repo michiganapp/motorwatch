@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T10:48:10.482128+00:00",
+  "generated_at": "2026-11-28T14:53:59.010830+00:00",
   "stage": "engine-final",
   "dataset": "engine_data.csv",
   "rows": 16603,
@@ -177,5 +177,5 @@
     "Threshold chosen to maximise F1 on validation, then frozen.",
     "The test split is scored once and reported only in the final report."
   ],
-  "mlflow_run_id": "41cd7d20d7c24e8785a103dc7e9ad108"
+  "mlflow_run_id": "8c55093cfce146ea95d28e90e209386b"
 }

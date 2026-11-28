@@ -249,7 +249,7 @@ fold scores and metrics were logged to MLflow under experiment
 | Features | 6 sensors + 4 ratios |
 | Threshold (validation F1) | 0.4262 |
 | Saved artefact | `models/engine_best.joblib` |
-| MLflow run | `41cd7d20d7c24e8785a103dc7e9ad108` |
+| MLflow run | `8c55093cfce146ea95d28e90e209386b` |
 | Logged metrics | validation ROC-AUC, PR-AUC, F1, accuracy, Brier |
 
 Figures 7–11 show the validation ROC and PR curves, confusion matrix,
@@ -627,4 +627,4 @@ __CODE_PIPELINE__
 | Test ROC-AUC / PR-AUC | 0.699 / 0.798 (raw model) |
 | Test precision / recall | 0.660 / 0.944 at threshold 0.4262 |
 | Known limitations | Weak sensor signal, poor calibration, no time dimension |
-| Artefact / lineage | `models/engine_best.joblib`, MLflow run `41cd7d20d7c24e8785a103dc7e9ad108` |
+| Artefact / lineage | `models/engine_best.joblib`, MLflow run `8c55093cfce146ea95d28e90e209386b` |

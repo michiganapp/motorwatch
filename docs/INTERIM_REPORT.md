@@ -449,7 +449,7 @@ Each tuning run is recorded in the local MLflow store (`mlflow.db`, SQLite).
 | Item | Value |
 |---|---|
 | Experiment | motorwatch-detection |
-| Notebook run (latest) | 41cd7d20d7c24e8785a103dc7e9ad108 |
+| Notebook run (latest) | 8c55093cfce146ea95d28e90e209386b |
 | Logged parameters | `best_*` estimator parameters, selected_model, features, threshold, cv_folds, candidates |
 | Logged metrics | validation_roc_auc, validation_pr_auc, validation_f1, validation_accuracy, validation_brier |
 | Artefacts | `models/engine_best.joblib`, Figures 6–11, `tuning_comparison.json` |
