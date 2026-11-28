@@ -111,13 +111,15 @@ Completed:
   commit-back to `main` (`contents: write`, `[skip ci]`).
 - Frozen test split hash verified and scored once: `reports/engine_final_metrics.json`
   (ROC-AUC 0.699, PR-AUC 0.798, precision 0.660, recall 0.944, F1 0.777).
-- 34-page final PDF with 13 numbered figures, 13 numbered tables plus appendices,
-  confidence intervals, evidence tiers, model card and data dictionary.
-- Both PDFs and the executed HTML copied to the Drive `interim/submission` and
-  `final/submission` folders.
+- Final PDF: 13 pages (≤25), 5 numbered figures, 13 numbered tables plus
+  appendices, confidence intervals, evidence tiers, model card and data dictionary.
+- Interim PDF: 12 pages (within 10–15), 6 figures, 8 tables, code in appendix only.
+- Both PDFs and the executed HTML copied to the Drive submission folders. Clean
+  `upload/` subfolders contain the exact rubric filenames to submit.
+- Repo pushed via deploy key; CI and ML Pipeline green; app deployed; three
+  evidence screenshots captured (`docs/evidence/`).
 
-Remaining: resolve GitHub owner, push, deploy to Streamlit Community Cloud,
-capture the four screenshots, fill cover fields, submit.
+Remaining: programme/cohort and exact deadline dates on the covers.
 
 ### 3.1 Workstreams mapped to the rubric
 
