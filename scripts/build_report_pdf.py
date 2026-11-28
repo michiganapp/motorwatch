@@ -103,6 +103,13 @@ figure img {
   margin: 0 auto 6px;
   border: 1px solid #e2e8f0;
 }
+img {
+  max-width: 100%;
+  max-height: 140mm;
+  display: block;
+  margin: 8px auto 4px;
+  border: 1px solid #e2e8f0;
+}
 figcaption {
   font-size: 8.8pt;
   color: #4b5563;
@@ -162,11 +169,18 @@ def render_html() -> str:
         extensions=["tables", "fenced_code", "md_in_html", "sane_lists", "attr_list"],
     )
     body = _keep_table_captions(body)
+    extra_css = ""
+    if "CONCISE" in SOURCE.name:
+        extra_css = """
+body { font-size: 11pt; line-height: 1.65; }
+h2 { margin: 26px 0 12px; }
+img { max-height: 150mm; }
+"""
     html = f"""<!doctype html>
 <html><head><meta charset="utf-8">
 <base href="{ROOT.as_uri()}/">
 <title>{TITLE}</title>
-<style>{CSS}</style>
+<style>{CSS}{extra_css}</style>
 </head><body>{body}</body></html>"""
     HTML_PATH.write_text(html, encoding="utf-8")
     return html
