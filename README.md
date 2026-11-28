@@ -41,6 +41,10 @@ tuned, MLflow-tracked model. It does **not** score the frozen test split.
 CI (`.github/workflows/ci.yml`) runs the data job, uploads the splits as the
 `motorwatch-splits` artifact, and the model job downloads them before tuning.
 
+**Codespaces:** `.devcontainer/devcontainer.json` provisions Python 3.12 and the
+dependencies; see `docs/CODESPACES.md`. Codespaces is a demo/development
+environment, not a replacement for a public hosting URL.
+
 ---
 
 ## Quick start
