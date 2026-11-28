@@ -115,7 +115,9 @@ Completed:
   appendices, confidence intervals, evidence tiers, model card and data dictionary.
 - Interim PDF: 12 pages (within 10–15), 6 figures, 8 tables, code in appendix only.
 - Both PDFs and the executed HTML copied to the Drive submission folders. Clean
-  `upload/` subfolders contain the exact rubric filenames to submit.
+  `upload/` subfolders contain the exact rubric filenames to submit. A single
+  consolidated folder with every interim item is at
+  `…/Dr/capstone/interim/ALL_INTERIM_DOCS/` (with its own `README.txt`).
 - Repo pushed via deploy key; CI and ML Pipeline green; app deployed; three
   evidence screenshots captured (`docs/evidence/`).
 
