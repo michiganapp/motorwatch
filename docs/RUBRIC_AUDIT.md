@@ -50,7 +50,7 @@ Status: **Done** = local and remote evidence present, **Partial** = gap remains.
 | Appendices for supplementary material, research and checks | ✅ A–E | ✅ A–F |
 | Concise professional report / page limit | ✅ 15 pp (10–15) | ✅ 25 pp (≤25) |
 | Every page numbered | ✅ | ✅ |
-| Notebook executed end-to-end, exported from `.ipynb` to HTML | ✅ 17 cells, 0 errors, 11 figures | ✅ same notebook |
+| Notebook executed end-to-end, exported from `.ipynb` to HTML | ✅ 19 code cells + 24 analysis cells, 0 errors, 11 figures | ✅ same notebook |
 | External resources cited | ✅ Appendix C | ✅ Appendix E |
 | File naming `<LearnerName>_<ProjectName>_…` | ✅ `Rajeesh_Vengilatt_MotorWatch_*` | ✅ |
 

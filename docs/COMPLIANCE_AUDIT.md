@@ -19,7 +19,7 @@ rename to **Rajeesh Vengilatt**.
 | Final section of actionable insights and recommendations | ✅ | Interim §6; Final §9 |
 | Appendices for supplementary material | ✅ | Appendices A–D (interim), A–E (final): commands, code, rubric traceability, evidence index, model card, data dictionary |
 | Numbered pages and consistent formatting | ✅ | Chrome PDF with A4 page-number footer |
-| Notebook executed end-to-end with all outputs visible | ✅ | 16 code cells, 0 empty, 0 errors; 11 inline figures |
+| Notebook executed end-to-end with all outputs visible | ✅ | 19 code cells + 24 markdown analysis cells, 0 empty, 0 errors; 11 inline figures |
 | Notebook exported to HTML from the executed `.ipynb` | ✅ | `notebooks/Rajeesh_Vengilatt_MotorWatch_Notebook.html`; the `.ipynb` is supplied as the editable/Colab source, not as a substitute for the HTML |
 | Source noted for external data/resources | ✅ | Notebook §1 states the dataset supplied with the capstone brief; references in both reports |
 | File naming `<LearnerName>_<ProjectName>_InterimReport.pdf` and `<LearnerName>_<ProjectName>_Notebook.html` | ✅ | `Rajeesh_Vengilatt_MotorWatch_*` files in the Drive `upload/` folders |
@@ -64,7 +64,7 @@ editable convenience copy of the report. Neither replaces the PDF or the HTML.
 - Every figure and table is now followed by interpretation with named data points: class comparison by sensor, RPM decile risk gradient, correlation table, operating-point table and a prioritised recommendation table in each report.
 - Interim: 12 numbered tables, 9 figures, 15 pages. Final: 20 numbered tables, 13 figures, 25 pages. All within the brief's page limits.
 - Appendices were rebuilt to match the brief's definition: raw code and representative outputs, external research with citations, extended tables and plots, and additional checks/error analysis. Rubric traceability was removed from the PDFs and remains as an internal record in `docs/RUBRIC_AUDIT.md`.
-- The executed notebook now shows zero MLflow INFO lines, zero Tqdm warnings and two-decimal split shares; 17 code cells, 11 figures, 0 errors.
+- The executed notebook now shows zero MLflow INFO lines, zero Tqdm warnings and two-decimal split shares; 19 code cells, 24 markdown cells with per-figure/per-table analysis, 11 figures, 0 errors.
 
 ## Still to confirm (administrative, not documentation standard)
 - Nothing blocking. Programme / cohort is filled as **PGP-AIML capstone** on both covers.

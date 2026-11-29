@@ -63,7 +63,7 @@ Completed on engine data:
 - `scripts/tune_engine_models.py` and the executed notebook tuned RF, GB and
   HGB, logged to MLflow, and saved `models/engine_best.joblib`.
 - 38-page PDF with 11 figures, 11 tables, page numbers and code appendix;
-  executed HTML notebook with 16 code cells, 11 inline figures and 0 errors.
+  executed HTML notebook with 19 code cells, 24 analysis cells, 11 inline figures and 0 errors.
 - Both files copied to `…/Dr/capstone/interim/submission/`.
 - Remaining: cover fields (programme/cohort, repository URL) and the portal upload.
 
