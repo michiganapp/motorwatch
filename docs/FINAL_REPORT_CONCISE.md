@@ -389,6 +389,7 @@ Future work, in priority order: (1) collect service history, engine identifiers 
 .venv/bin/python scripts/tune_engine_models.py
 .venv/bin/python scripts/evaluate_engine_final.py   # run ONCE
 .venv/bin/python scripts/build_final_figures.py
+.venv/bin/python scripts/build_report_docx.py
 .venv/bin/streamlit run app.py
 .venv/bin/pytest -q && .venv/bin/ruff check .
 ```
@@ -413,7 +414,7 @@ The full source and the executed notebook HTML are separate repository artefacts
 | Criterion | Points | Evidence |
 |---|---|---|
 | Data registration | 2 | Section 2, registration JSON |
-| EDA | 3 | Section 3, Figure 1 |
+| EDA | 3 | Section 3; Figures 1–3; Tables 3–5; insights |
 | Data preparation | 4 | Section 4, split manifest and artifact |
 | Model building and tracking | 6 | Section 5, MLflow run and saved model |
 | Model deployment | 12 | Section 6, predictor and requirements |

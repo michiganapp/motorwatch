@@ -325,6 +325,7 @@ The final phase will: (1) calibrate the selected model on validation and report 
 .venv/bin/python scripts/tune_engine_models.py
 .venv/bin/python scripts/build_interim_notebook.py
 .venv/bin/python scripts/build_report_pdf.py
+.venv/bin/python scripts/build_report_docx.py
 .venv/bin/pytest -q && .venv/bin/ruff check .
 ```
 
