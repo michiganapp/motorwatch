@@ -48,6 +48,11 @@ is **not** scored here; final test evaluation is reserved for the final report.
 import json
 import os
 import sys
+import warnings
+
+warnings.filterwarnings("ignore", category=FutureWarning)
+warnings.filterwarnings("ignore", message=".*IProgress not found.*")
+os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
 
 ROOT = Path.cwd()
 if not (ROOT / "src").exists() and (ROOT.parent / "src").exists():
@@ -134,7 +139,7 @@ eda = run_engine_eda(clean_for_eda)
 print("Rows:", f"{eda['rows']:,}", "| faulty rate:", f"{eda['target_rate']:.2%}")
 print("Correlation with condition:")
 for column, value in eda["correlation_with_target"].items():
-    print(f"  {column:22s} {value:+.3f}")
+    print(f"  {column:22s} {value:+.2f}")
 """),
         ("code", """for name, caption in [
     ("engine_01_class_balance.png", "Figure 1 — Class balance"),
@@ -214,8 +219,9 @@ approved tree ensembles are tuned with a stratified 3-fold grid search scored by
 ROC-AUC: Random Forest, Gradient Boosting and HistGradientBoosting. Every grid
 is small and explicit (eight candidates per family). The best configuration per
 family is refitted, scored on validation, and logged to MLflow with its
-parameters and metrics. The overall best model is saved with joblib. The test
-split is not touched.
+parameters and metrics. The overall best model is saved with joblib.
+**Validation is the evaluation for the interim submission; the frozen test split
+is reserved for the final report and is not touched here.**
 """),
         ("code", """from src.engine.data import load_engine_splits
 from src.engine.features import build_engine_features
@@ -231,9 +237,9 @@ print("Test split:", len(split_data["test"]), "rows — not scored in this noteb
 
 metrics = train_engine(split_data["train"], split_data["validation"])
 comparison = pd.DataFrame(metrics["comparison"])
-display(comparison[["Model", "Candidates", "CV ROC-AUC", "Validation ROC-AUC", "Validation F1", "Best params"]])
+display(comparison[["Model", "Candidates", "CV ROC-AUC", "Validation ROC-AUC", "Validation F1", "Best params"]].round(2))
 print("\\nSelected:", metrics["selected_model"])
-print("Threshold:", metrics["threshold"])
+print("Threshold:", round(float(metrics["threshold"]), 2))
 """),
         ("code", """display(Markdown("**Figure 6 — Tuned model comparison**"))
 display(Image(filename=str(FIGURES_DIR / "engine_06_model_comparison.png"), width=700))
@@ -244,12 +250,23 @@ display(Image(filename=str(FIGURES_DIR / "engine_06_model_comparison.png"), widt
 mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
 mlflow.set_experiment(MLFLOW_EXPERIMENT)
 
+# Older rows in the local store are prototype re-runs, so show only the current run.
+current = mlflow.get_run(metrics["mlflow_run_id"])
+params = pd.DataFrame([
+    {"Parameter": key, "Value": str(value)}
+    for key, value in current.data.params.items()
+    if key.startswith("best_") or key in ("selected_model", "cv_folds", "candidates")
+])
+metric_rows = pd.DataFrame([
+    {"Metric": key, "Value": round(float(value), 2)}
+    for key, value in current.data.metrics.items()
+    if key.startswith("validation_")
+])
 print("Run ID:", metrics["mlflow_run_id"])
-runs = mlflow.search_runs(experiment_names=[MLFLOW_EXPERIMENT], max_results=10)
-cols = [column for column in runs.columns
-        if column.startswith(("tags.mlflow.runName", "params.selected_model",
-                              "params.best_", "metrics.validation_"))]
-display(runs[cols].head(8))
+print("Logged params:", len(current.data.params),
+      "| candidate parameter sets:", sum(1 for k in current.data.params if k.endswith("_params")))
+display(params.head(12))
+display(metric_rows)
 """),
         ("markdown", "### 4.2 Validation evaluation"),
         ("code", """for name, caption in [
@@ -262,7 +279,7 @@ display(runs[cols].head(8))
 """),
         ("code", """for name, caption in [
     ("engine_10_calibration.png", "Figure 10 — Calibration (validation)"),
-    ("engine_11_importance.png", "Figure 11 — Permutation importance (validation)"),
+    ("engine_11_importance.png", "Figure 11 — Permutation importance (validation; report Figure 6)"),
 ]:
     display(Markdown(f"**{caption}**"))
     display(Image(filename=str(FIGURES_DIR / name), width=650))
@@ -273,6 +290,7 @@ summary = pd.DataFrame({
     "Value": [validation["accuracy"], validation["precision"], validation["recall"],
               validation["f1"], validation["roc_auc"], validation["pr_auc"], validation["brier"]],
 })
+summary["Value"] = summary["Value"].round(2)
 display(summary)
 print("Confusion matrix:", validation["confusion_matrix"])
 """),

@@ -124,11 +124,16 @@ claims.
 | oil_fuel_ratio | Oil / fuel pressure | Lubrication-to-fuel pressure balance |
 | rpm_per_oil_pressure | RPM / oil pressure | Speed per unit of oil pressure |
 
-The `data` job uploads `data/processed/engine/` as the `motorwatch-engine-splits` workflow artifact; the `model` job downloads it before tuning. A validation split is added beyond the rubric's train/test requirement so model and threshold choices never touch the test set.
+The rubric's train/test requirement is met and extended: the 70% train and 15%
+test sets are saved locally, and a 15% validation split is added so model and
+threshold selection never touches the test set. The `data` job uploads
+`data/processed/engine/` as the `motorwatch-engine-splits` workflow artifact;
+the `model` job downloads it before tuning. The artefact configuration is in
+`.github/workflows/ci.yml`; the green workflow run is shown in Appendix E.
 
 ## 5. Model building with experimentation tracking
 
-**Methodology.** Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC (appropriate because the classes are not severely imbalanced). The best configuration per family was refitted and scored once on validation; the winner was saved with joblib. **All 24 candidate parameter sets and their CV scores**, plus the three grid definitions, were logged to MLflow under `motorwatch-detection` (run `reports/engine_metrics.json`).
+**Methodology.** Three approved ensembles were tuned with explicit grids and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC (appropriate because the classes are not severely imbalanced). The best configuration per family was refitted and scored once on validation; the winner was saved with joblib. **Validation is the evaluation for the interim submission; the frozen test split is reserved for the final report and is not scored here.** All 24 candidate parameter sets and their CV scores, plus the three grid definitions, were logged to MLflow under `motorwatch-detection` (run ID in `reports/engine_metrics.json`).
 
 **Table 5. Tuning results (3-fold CV on train; validation once).**
 
@@ -158,7 +163,7 @@ The `data` job uploads `data/processed/engine/` as the `motorwatch-engine-splits
 
 ![Figure 6 — Permutation importance](reports/figures/engine_11_importance.png)
 
-**Figure 6.** Permutation importance on validation: engine RPM dominates, followed by fuel pressure and the oil-pressure ratio.
+**Figure 6.** Permutation importance on validation: engine RPM dominates, followed by fuel pressure and the oil-pressure ratio. Source: `src/engine/train.py`; the same stored image is displayed in the executed notebook as Figure 11.
 
 ## 6. Business implications and recommendations
 
@@ -228,4 +233,25 @@ metrics = train_engine(splits["train"], splits["validation"])
 | §2 Registration | Notebook §1 | `reports/engine_data_registration.json` |
 | §3 EDA | Notebook §2 | `reports/engine_eda_summary.json`, `reports/figures/engine_01–05.png` |
 | §4 Preparation | Notebook §3 | `data/processed/engine/split_manifest.json`, CI artifact |
-| §5 Model and tracking | Notebook §4 | MLflow run `reports/engine_metrics.json`, `reports/engine_metrics.json` |
+| §5 Model and tracking | Notebook §4 | MLflow run ID in `reports/engine_metrics.json`, `reports/engine_metrics.json` |
+
+## Appendix E — Repository structure and workflow evidence
+
+```text
+motorwatch/
+├── data/
+│   ├── engine_data.csv
+│   └── processed/engine/{train,validation,test}.csv + split_manifest.json
+├── scripts/{register_engine_data,engine_eda,prepare_engine_data,tune_engine_models}.py
+├── src/engine/{schema,data,features,eda,train}.py
+├── models/engine_best.joblib
+├── reports/figures/engine_*.png + engine_*.json
+├── notebooks/Rajeesh_Vengilatt_MotorWatch_Notebook.{ipynb,html}
+└── .github/workflows/{ci.yml,pipeline.yml}
+```
+
+![Figure 7 — Successful ML Pipeline run](docs/evidence/02_workflow_success.png)
+
+**Figure 7.** GitHub Actions evidence: the `data` job publishes the
+`motorwatch-engine-splits` artifact and the `model` job downloads it. The run is
+green; the artifact name is confirmed in the workflow configuration.
