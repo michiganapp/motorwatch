@@ -6,7 +6,7 @@
 
 ### A reproducible predictive-maintenance pipeline on official engine sensor data
 
-**Learner:** Rajeesh Vengilatt · **Programme / cohort:** [to be completed]
+**Learner:** Rajeesh Vengilatt · **Programme / cohort:** PGP-AIML capstone
 
 **Date:** 4 January 2027 (assumed) · **Repository:** https://github.com/michiganapp/motorwatch · **App:** https://motorwatch-4nfu79jnnwa3jtzdn8uv3h.streamlit.app
 

@@ -6,7 +6,7 @@
 
 ### Predictive maintenance on official engine sensor data
 
-**Learner:** Rajeesh Vengilatt · **Programme / cohort:** [to be completed]
+**Learner:** Rajeesh Vengilatt · **Programme / cohort:** PGP-AIML capstone
 
 **Date:** 28 November 2026 · **Repository:** https://github.com/michiganapp/motorwatch
 
