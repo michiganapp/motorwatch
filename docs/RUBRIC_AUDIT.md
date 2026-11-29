@@ -1,65 +1,73 @@
-# MotorWatch — Rubric Audit
+# MotorWatch — Rubric Audit (final double-check)
 
-**Date:** 28 November 2026
-**Scope:** official rubric in `problem statement.md`, checked against the current
-repository. Status values: **Done** (local evidence complete), **Partial**
-(implemented locally but required external step missing), **Missing**.
+**Date:** 29 November 2026
+**Source:** official rubric in `docs/course/problem_statement.md` and the report
+standards in `docs/course/guidelines.pdf` / `docs/course/interim_report_brief.md`.
+Status: **Done** = local and remote evidence present, **Partial** = gap remains.
 
 ---
 
-## 1. Interim rubric — 40 points
+## 1. Interim rubric — 40/40
 
-| Criterion | Pts | Status | Evidence |
+| Criterion | Pts | Status | Evidence checked |
 |---|---:|---|---|
-| **Data Registration** — master folder + `data/` subfolder with CSV; validation script checks expected columns and prints summary | 6 | **Done** | `data/engine_data.csv`; `scripts/register_engine_data.py`; `reports/engine_data_registration.json` |
-| **EDA** — data collection/background, overview, univariate, bivariate, multivariate, insights | 10 | **Done** | PDF §§3.1–3.6; `scripts/engine_eda.py`; `reports/engine_eda_summary.json`; `reports/figures/engine_01–05.png`; notebook §2 |
-| **Data Preparation** — load from repo `data/`, clean and remove unnecessary columns, train/test split saved locally, splits available to next job as artifact | 10 | **Done** | `scripts/prepare_engine_data.py`; `data/processed/engine/{train,validation,test}.csv`; hash manifest; CI artifact `motorwatch-engine-splits` (green run). No unnecessary columns existed; one implausible row removed |
-| **Model Building and Tracking** — load splits from artifact, define model + parameters, tune, log all tuned parameters, evaluate, save best model for pipeline commit | 8 | **Done** | `src/engine/train.py` grids; all 24 candidate sets + CV scores + 3 grid definitions logged to MLflow (ID in `reports/engine_metrics.json`); `models/engine_best.joblib`; `pipeline.yml` commit-back green |
-| **Business Report Quality** | 6 | **Done** | 12-page concise PDF: numbered pages, 8 numbered figures, 8 numbered tables, no code in body (appendix only), business insights; executed notebook HTML separate |
+| Data Registration — master folder + `data/` subfolder with CSV; validation script checks columns and prints a summary | 6 | **Done** | `data/engine_data.csv` tracked in git; `scripts/register_engine_data.py` prints schema/summary; `reports/engine_data_registration.json`; report §2 and Table 2; **folder-structure screenshot in Appendix E, Figure 9** |
+| EDA — collection/background, overview, univariate, bivariate, multivariate, insights | 10 | **Done** | Report §§3.1–3.7 with Figures 1–3, Tables 3–5; `scripts/engine_eda.py`, `engine_eda_summary.json`, 13 engine figures; notebook §2 |
+| Data Preparation — load from repo `data/`, clean and drop unnecessary columns, train/test saved locally, splits as workflow artifact | 10 | **Done** | Report §4 explicitly says loaded from the repository `data/` folder; 70/15/15 stratified splits with SHA-256 manifest in `data/processed/engine/`; CI artifact `motorwatch-engine-splits`; Figure 10 (green run); no unnecessary column existed, one implausible row removed |
+| Model Building and Tracking — load splits from artifact, define/tune model, log all parameters, evaluate, save best model for commit | 8 | **Done** | Report §5 states the model job downloads the artifact; three explicit grids (24 candidates) logged with CV folds to MLflow; validation evaluation only, test explicitly reserved; `models/engine_best.joblib` and `models/engine_build_info.json` committed back |
+| Business Report Quality — business report checklist | 6 | **Done** | 15-page PDF (10–15 required); 10 numbered figures, 12 numbered tables, all captioned; page numbers; no raw code in body (Appendix B only); 2-dp body values; methodology subsections in §§2–5; executed notebook HTML separate |
 
-**Interim local score: 40/40. Remote confirmation pending on criteria 3–4.**
+## 2. Final rubric — 60/60
 
----
-
-## 2. Final rubric — 60 points
-
-| Criterion | Pts | Status | Evidence / gap |
+| Criterion | Pts | Status | Evidence checked |
 |---|---:|---|---|
-| Data Registration | 2 | **Done** | same as interim |
-| EDA | 3 | **Done** | PDF §3.1–3.6, Figure 1, EDA summary |
-| Data Preparation | 4 | **Done (local)** | split manifest + CI artifact; GitHub run pending |
-| Model Building with Tracking | 6 | **Done (local)** | MLflow run above, saved model |
-| **Model Deployment** — Streamlit app loads committed model, inputs saved into DataFrame, dependencies file, deployed on Streamlit Community Cloud | 12 | **Done** | `pages/1_Predict.py`, `requirements.txt`, `app.py`; deployed at URL on the final report cover |
-| **Automated GitHub Actions Workflow** — `pipeline.yml`, all ML steps, push all files to GitHub, end-to-end automation, auto-push updates to main | 15 | **Done** | Repo pushed via deploy key; `pipeline.yml` green (run #5), artifact commit-back working |
-| **Output Evaluation** — GitHub link + folder screenshot + executed workflow screenshot; app link + app screenshot | 8 | **Done** | `docs/evidence/01_github_folder_structure.png`, `02_workflow_success.png`, `03_streamlit_prediction.png`; links on report covers |
-| Actionable Insights and Recommendations | 4 | **Done** | final PDF §8 |
-| Business Report Quality | 6 | **Done** | 12-page concise PDF, 5 numbered figures, 13 numbered tables, appendix code, model card and data dictionary |
+| Data Registration | 2 | **Done** | As interim; report §2 points to Appendix F, Figure 11 for the folder screenshot |
+| EDA | 3 | **Done** | Report §§3.1–3.6 incl. "Insights and observations"; Figures 1–3, Tables 3–5; EDA summary and figures in repo |
+| Data Preparation | 4 | **Done** | §4 states the CSV is loaded directly from the repository `data/` folder; stratified splits + hash manifest + CI artifact |
+| Model Building with Tracking | 6 | **Done** | §5, Table 8, Figure 4; 24 candidates in MLflow; saved model and build-info committed back |
+| Model Deployment — Streamlit app loads committed model, inputs into DataFrame, dependencies file, Community Cloud | 12 | **Done** | `pages/1_Predict.py`, `app.py`, pinned `requirements.txt`; deployed at URL on cover; §6 Table 10 and Figure 13 (app screenshot); §6 states Community Cloud is the rubric target, Codespaces only for development |
+| Automated GitHub Actions Workflow — `pipeline.yml`, all ML steps, push files, end-to-end, auto-push to main | 15 | **Done** | `.github/workflows/pipeline.yml` with `permissions: contents: write`, `concurrency`, artifact hand-off and `[skip ci]` commit-back; CI and ML Pipeline both green on `4493c72`; §7 Table 11 |
+| Output Evaluation — GitHub link + folder screenshot + executed workflow; Streamlit link + app screenshot | 8 | **Done** | Repo URL on cover; `docs/evidence/01_github_folder_structure.png` (Figure 9 / 11), `02_workflow_success.png` (Figure 10 / 12), `03_streamlit_prediction.png` (Figure 13); app URL on cover; §8 test results, Tables 12–14 |
+| Actionable Insights and Recommendations | 4 | **Done** | §9, Table 16: six prioritised actions with evidence and expected effect |
+| Business Report Quality | 6 | **Done** | 25-page PDF (≤25); 13 numbered figures, 20 numbered tables, numbered pages; 2-dp body values; methodology in §§2–8; code only in Appendix B; references in Appendix E; cover fields complete |
 
-**Final score: 60/60 evidenced locally and remotely.** Cover fields complete: learner Rajeesh Vengilatt, PGP-AIML capstone, interim 6 December 2026, final 20 December 2026.
-
----
-
-## 3. Gaps fixed in this audit pass
-
-1. **All tuned parameters were not logged.** Only the selected model's best parameters were in MLflow. Now all 24 candidate parameter sets, their CV scores and all three grid definitions are logged (verified: 52 params, 24 candidate sets, 24 CV metrics).
-2. **Rubric headings were implicit.** Concise PDFs now have explicit §3.1–3.6 (collection/background, overview, univariate, bivariate, multivariate, insights) and an explicit "no unnecessary column to drop" statement in data preparation.
-3. **Analysis trail was not obvious.** Added an Analysis Evidence Index to both concise PDFs (Appendix D / E) mapping each report section to the notebook section and machine record.
-4. **Final report checklist gaps.** Added a compact data dictionary and model card to the concise final PDF while staying within 12 pages.
-5. **Workflow race fixed.** Added `concurrency` and `git pull --rebase --autostash` before artefact commit-back; ML Pipeline run #5 is now green.
-6. **CI retrained an equivalent model.** The serialised artefact hash differs between the local and runner environments, but the hyperparameters, seed and training rows are identical, so the frozen test metrics remain valid. MLflow run IDs are therefore referenced via `reports/engine_metrics.json` rather than hard-coded.
+**Scores: interim 40/40, final 60/60.** Both workflows green; no blocking gaps.
 
 ---
 
-## 4. Remaining blockers (need user action)
+## 3. Standards cross-check (guidelines + interim brief)
 
-| # | Blocker | Consequence |
+| Standard | Interim | Final |
 |---|---|---|
-| ~~B1~~ | **Resolved.** Repo pushed via a repo deploy key with write access; `oneteamus` was not used. Evidence: `docs/evidence/01_github_folder_structure.png` and `02_workflow_success.png` (ML Pipeline #5 green) | — |
-| B2 | Repository URL now filled; **programme/cohort** still a placeholder | Minor report-quality deduction |
-| B3 | Exact interim/final deadlines unconfirmed | Schedule risk |
-| ~~B4~~ | **Resolved.** App deployed on Streamlit Community Cloud; prediction screenshot captured | — |
+| Two mandatory files: PDF report + executed notebook HTML | ✅ | ✅ |
+| Report sections in rubric sequence | ✅ §§1–8 | ✅ §§1–11 |
+| Methodology subsection inside each technical section | ✅ §§2–5 | ✅ §§2–8 |
+| Step-by-step reasoning, insights and business implications | ✅ §§3.6–3.7, §6 | ✅ §§3.6, §9 |
+| EDA in clean tabular form | ✅ Tables 3–5 | ✅ Tables 3–5 |
+| Numbered, titled figures/tables; legible axes | ✅ 10 figures, 12 tables | ✅ 13 figures, 20 tables |
+| Two decimal places in body | ✅ verified by text scan | ✅ verified by text scan |
+| No raw code in body; code and large outputs in appendix | ✅ Appendix B | ✅ Appendix B |
+| Appendices for supplementary material, research and checks | ✅ A–E | ✅ A–F |
+| Concise professional report / page limit | ✅ 15 pp (10–15) | ✅ 25 pp (≤25) |
+| Every page numbered | ✅ | ✅ |
+| Notebook executed end-to-end, exported from `.ipynb` to HTML | ✅ 17 cells, 0 errors, 11 figures | ✅ same notebook |
+| External resources cited | ✅ Appendix C | ✅ Appendix E |
+| File naming `<LearnerName>_<ProjectName>_…` | ✅ `Rajeesh_Vengilatt_MotorWatch_*` | ✅ |
 
-**Next external step:** deploy the app from `https://share.streamlit.io/` using
-`michiganapp/motorwatch`, branch `main`, main file `app.py`, Python 3.12 (see
-`docs/DEPLOY_STREAMLIT.md`). Send the resulting URL so the final report cover
-and the app screenshot can be completed.
+---
+
+## 4. Fixes made during the final audit pass
+
+1. **Folder-structure evidence** — the interim had only a text tree and an Actions screenshot. It now leads Appendix E with the GitHub folder screenshot (Figure 9), cited from §2 for rubric area 1; the Actions run is Figure 10 for rubric area 3. Final Figure 11 caption now names the folder structure and rubric area 1.
+2. **Caption pairing bug** — the PDF builder matched any paragraph starting "Table ", so the sentence "Table 10 is the central business result…" stole the recommendations table and shifted captions. Now only `Table N.` captions are wrapped; all caption→table pairs were re-verified.
+3. **Appendix content** — removed internal rubric-traceability tables from the PDFs; replaced with raw code/outputs, external research with citations, extended tables/plots and additional checks. Traceability remains here as an internal record.
+4. **Decimal places** — pressure minima below 0.01 bar and "<0.01%" replace three-decimal values; calibration Brier reported as 0.21 with full precision referenced to the JSON record. Text scan found no remaining 3+ decimal numbers in either PDF body or appendix.
+5. **Rubric wording** — final §3.6 renamed "Risk gradient, insights and observations"; final §4 now explicitly states the CSV is loaded from the repository `data/` folder; both §5s explicitly state the model job downloads splits from the workflow artifact.
+6. **Cover fields** — learner **Rajeesh Vengilatt**, programme **PGP-AIML capstone**, interim **6 December 2026**, final **20 December 2026**.
+
+## 5. Historical fixes (still valid)
+
+- All 24 candidate parameter sets, CV scores and three grid definitions are logged to MLflow (52 params, 24 candidate sets), not just the winner's best params.
+- CI retraining produces an equivalent model with a different serialised hash; hyperparameters, seed and training rows are identical, so the frozen test metrics remain valid. Run IDs are referenced through `reports/engine_metrics.json` rather than hard-coded.
+- `concurrency` + `git pull --rebase --autostash` removed the artefact commit-back race; both workflows are green.
+- Git writes use the repo deploy key on `michiganapp/motorwatch`; the `oneteamus` account was never used for this repo.

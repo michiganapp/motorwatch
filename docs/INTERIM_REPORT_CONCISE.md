@@ -117,9 +117,9 @@ Three observations matter for everything that follows.
 
 First, **RPM is the widest and most skewed measure**: SD 267.61 rpm against a median of 746, an interquartile range of 341 rpm, and a right skew of 0.93. Fuel pressure has the longest right tail (median 6.20 bar, maximum 21.14, skew 1.22), so a mean-only summary would overstate the typical reading.
 
-Second, the pressure minima display as 0.00 bar but are actually 0.003, 0.003 and 0.002 bar. There are no exact zeros, so no missing-sensor sentinel is hiding in the data; the 0.00 in Table 3 is rounding to two decimals.
+Second, the pressure minima display as 0.00 bar but are all below 0.01 bar. There are no exact zeros, so no missing-sensor sentinel is hiding in the data; the 0.00 in Table 3 is rounding to two decimals.
 
-Third, the raw coolant maximum of 195.53 °C is physically implausible: a pressurised cooling system boils near 120–130 °C, so this reading is a sensor or unit fault, not an operating condition. It is one row in 19,535 (0.005%), inside the 0.1% tolerance, and is therefore flagged at registration and removed in preparation rather than rejected outright.
+Third, the raw coolant maximum of 195.53 °C is physically implausible: a pressurised cooling system boils near 120–130 °C, so this reading is a sensor or unit fault, not an operating condition. It is one row in 19,535 (less than 0.01%), inside the 0.1% tolerance, and is therefore flagged at registration and removed in preparation rather than rejected outright.
 
 **Evidence.** The repository layout required by the first rubric area — the canonical `data/`, `scripts/`, `src/`, `models/` and `reports/` folders — is shown in the GitHub screenshot in Appendix E, Figure 9.
 
@@ -234,7 +234,7 @@ The ratios were specified before modelling, from mechanical reasoning, and are r
 
 ## 5. Model building with experimentation tracking
 
-**Methodology.** Three approved ensembles — Random Forest, Gradient Boosting and HistGradientBoosting — were tuned with explicit, small grids (eight candidates each, 24 in total) using stratified 3-fold cross-validation on the training split and ROC-AUC as the selection score. The best configuration per family was refitted on the full training split and scored once on validation; the overall winner was saved with joblib. All candidate parameters, CV scores and the three grid definitions were logged to MLflow under `motorwatch-detection`. **Validation is the evaluation for this interim submission; the frozen test split is reserved for the final report and is not scored here.**
+**Methodology.** Three approved ensembles — Random Forest, Gradient Boosting and HistGradientBoosting — were tuned with explicit, small grids (eight candidates each, 24 in total) using stratified 3-fold cross-validation on the training split and ROC-AUC as the selection score. The best configuration per family was refitted on the full training split and scored once on validation; the overall winner was saved with joblib. The `model` job downloads the splits from the `motorwatch-engine-splits` artifact before tuning. All candidate parameters, CV scores and the three grid definitions were logged to MLflow under `motorwatch-detection`. **Validation is the evaluation for this interim submission; the frozen test split is reserved for the final report and is not scored here.**
 
 **Table 8. Tuning results (3-fold CV on train; validation scored once).**
 
@@ -391,7 +391,7 @@ These sources informed the method choices. No text, code or figure was copied fr
 | Check | Result | Interpretation |
 |---|---|---|
 | Missing values / duplicates | 0 / 0 | No imputation or de-duplication decision can leak across splits |
-| Range flag | 1 of 19,535 coolant readings at 195.53 °C (0.005%) | Inside the 0.1% tolerance: flagged, then removed in preparation |
+| Range flag | 1 of 19,535 coolant readings at 195.53 °C (<0.01%) | Inside the 0.1% tolerance: flagged, then removed in preparation |
 | Largest sensor-to-sensor correlation | 0.07 (oil vs coolant temperature) | No redundancy to drop, no collinearity to stabilise |
 | Engineered ratio correlations | \|r\| ≤ 0.02 | No linear gain; non-linear effect tested in §5 and absent |
 | Leakage guard | Target excluded; non-finite matrix check passed | No label leakage in the 10-column model matrix |

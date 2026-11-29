@@ -117,7 +117,7 @@ The capstone brief supplied `engine_data.csv` for small and large engines (vehic
 
 ### 3.2 Data overview
 
-The registered file has 19,535 rows, 7 columns and 63.05% faulty readings; see Table 2. After the single range flag is removed, 19,534 readings are used for EDA. Pressure minima are 0.002–0.003 bar rather than exact zeros, so there are no missing-sensor sentinels to encode. RPM is right-skewed (0.93) with a median of 746 and an interquartile range of 341 rpm; fuel pressure has the longest tail (median 6.20 bar, maximum 21.14).
+The registered file has 19,535 rows, 7 columns and 63.05% faulty readings; see Table 2. After the single range flag is removed, 19,534 readings are used for EDA. Pressure minima are below 0.01 bar rather than exact zeros, so there are no missing-sensor sentinels to encode. RPM is right-skewed (0.93) with a median of 746 and an interquartile range of 341 rpm; fuel pressure has the longest tail (median 6.20 bar, maximum 21.14).
 
 ### 3.3 Univariate analysis
 
@@ -169,7 +169,7 @@ RPM is the only sensor with a difference of about half a standard deviation (148
 
 Only RPM exceeds |0.12|, and even that explains roughly 7% of label variance. More importantly for feature selection, the sensors barely correlate with one another: the largest pairwise coefficient is 0.07 (oil and coolant temperature). There is no redundancy to drop and no collinear structure for a model to exploit, which is why the four engineered ratios also fail to add linear signal. Section 5 confirms they do not change the ranking result.
 
-### 3.6 Risk gradient and insights
+### 3.6 Risk gradient, insights and observations
 
 **Table 5. Fault rate by RPM decile (10 equal-count bins).**
 
@@ -196,7 +196,7 @@ The gradient halves fault risk from the slowest to the fastest decile, with one 
 
 ## 4. Data Preparation
 
-**Methodology.** `scripts/prepare_engine_data.py` loads the canonical CSV, removes the single implausible coolant reading, checks for duplicates (none), derives four ratio features and writes a stratified 70/15/15 split with a SHA-256 hash per split into `data/processed/engine/` plus `split_manifest.json`. A leakage guard rejects a non-finite design matrix or the target in the feature list. CI passes the split directory between jobs as the `motorwatch-engine-splits` artifact.
+**Methodology.** `scripts/prepare_engine_data.py` loads the CSV directly from the repository's `data/` folder, removes the single implausible coolant reading, checks for duplicates (none), derives four ratio features and writes a stratified 70/15/15 split with a SHA-256 hash per split into `data/processed/engine/` plus `split_manifest.json`. A leakage guard rejects a non-finite design matrix or the target in the feature list. CI passes the split directory between jobs as the `motorwatch-engine-splits` artifact.
 
 **Table 6. Persisted splits.**
 
@@ -221,7 +221,7 @@ The ratios were specified from mechanical reasoning before modelling. Their negl
 
 ## 5. Model Building with Experimentation Tracking
 
-**Methodology.** Three approved ensembles were tuned with explicit grids (eight candidates each, 24 in total) and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation; the overall winner was saved with joblib. All candidate parameters, their CV scores and the three grid definitions were logged to MLflow under `motorwatch-detection`, with the current run ID recorded in `reports/engine_metrics.json`.
+**Methodology.** Three approved ensembles were tuned with explicit grids (eight candidates each, 24 in total) and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation; the overall winner was saved with joblib. The `model` job downloads the splits from the `motorwatch-engine-splits` artifact before tuning. All candidate parameters, their CV scores and the three grid definitions were logged to MLflow under `motorwatch-detection`, with the current run ID recorded in `reports/engine_metrics.json`.
 
 **Table 8. Tuning results (3-fold CV on train; validation scored once).**
 
@@ -297,7 +297,7 @@ The workflow makes the pipeline reproducible on a fresh clone: the model job nev
 | Brier / log-loss | **0.21 / 0.60** | 0.21 / 0.61 |
 | Brier baseline (prevalence) | 0.23 | 0.23 |
 
-The raw and calibrated models produce identical confusion matrices: 1,745 faulty readings caught and 901 healthy ones flagged, out of 1,848 and 1,083 respectively. Isotonic calibration fitted on 2,930 validation rows slightly worsened both Brier (0.2073 versus 0.2068) and log-loss (0.61 versus 0.60), so it is reported and rejected. The probability output should therefore be read as a ranking score, not a calibrated failure probability.
+The raw and calibrated models produce identical confusion matrices: 1,745 faulty readings caught and 901 healthy ones flagged, out of 1,848 and 1,083 respectively. Isotonic calibration fitted on 2,930 validation rows did not improve Brier (both 0.21 after rounding; full precision in `reports/engine_final_metrics.json`) and slightly worsened log-loss (0.61 versus 0.60), so it is reported and rejected. The probability output should therefore be read as a ranking score, not a calibrated failure probability.
 
 **Table 13. Wilson 95% confidence intervals on the test split.**
 
@@ -501,7 +501,7 @@ These sources informed the method choices. No text, code or figure was copied fr
 | Check | Result | Interpretation |
 |---|---|---|
 | Missing values / duplicates | 0 / 0 | No imputation or de-duplication decision can leak across splits |
-| Range flag | 1 of 19,535 coolant readings at 195.53 °C (0.005%) | Flagged at registration, removed in preparation |
+| Range flag | 1 of 19,535 coolant readings at 195.53 °C (<0.01%) | Flagged at registration, removed in preparation |
 | Largest sensor-to-sensor correlation | 0.07 | No redundancy or collinearity to correct |
 | Engineered ratio correlations | \|r\| ≤ 0.02 | Ratios add no linear signal; confirmed by the tuned models |
 | Leakage guard | Target excluded; non-finite check passed | No label leakage in the 10-column matrix |
@@ -511,7 +511,7 @@ These sources informed the method choices. No text, code or figure was copied fr
 
 ![Figure 11 — Repository folder structure](docs/evidence/01_github_folder_structure.png)
 
-**Figure 11.** Repository structure evidence for the submitted project.
+**Figure 11.** GitHub repository folder structure — evidence for rubric area 1 (data registration): `data/`, `scripts/`, `src/`, `models/`, `reports/`, `notebooks/` and `.github/workflows/` are present.
 
 ![Figure 12 — Successful workflow run](docs/evidence/02_workflow_success.png)
 
@@ -519,4 +519,4 @@ These sources informed the method choices. No text, code or figure was copied fr
 
 ![Figure 13 — Streamlit prediction](docs/evidence/03_streamlit_prediction.png)
 
-**Figure 13.** Live Community Cloud predictor returning a class, probability and recommendation.
+**Figure 13.** Streamlit Community Cloud app screenshot: a live prediction showing the class, probability and recommendation.
