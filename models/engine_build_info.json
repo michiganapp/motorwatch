@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-29T10:16:45.558505+00:00",
+  "generated_at": "2026-11-29T10:25:28.624748+00:00",
   "model": "Gradient Boosting",
   "model_path": "models/engine_best.joblib",
-  "mlflow_run_id": "c8a5f090ccaf421883d355679da5ae09",
+  "mlflow_run_id": "8edde55aa070442886eaf911d7e96bfb",
   "threshold": 0.4262,
   "validation_roc_auc": 0.6982,
   "validation_pr_auc": 0.7953,
