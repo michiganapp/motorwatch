@@ -35,7 +35,7 @@ repository. Status values: **Done** (local evidence complete), **Partial**
 | Actionable Insights and Recommendations | 4 | **Done** | final PDF §8 |
 | Business Report Quality | 6 | **Done** | 12-page concise PDF, 5 numbered figures, 13 numbered tables, appendix code, model card and data dictionary |
 
-**Final score: 60/60 evidenced locally and remotely.** Only the programme/cohort cover field and exact deadline dates remain to be confirmed.
+**Final score: 60/60 evidenced locally and remotely.** Cover fields complete: learner Rajeesh Vengilatt, PGP-AIML capstone, interim 6 December 2026, final 20 December 2026.
 
 ---
 

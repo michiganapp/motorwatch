@@ -121,7 +121,7 @@ Completed:
 - Repo pushed via deploy key; CI and ML Pipeline green; app deployed; three
   evidence screenshots captured (`docs/evidence/`).
 
-Remaining: programme/cohort and exact deadline dates on the covers.
+Cover fields confirmed: learner, programme (PGP-AIML capstone), interim 6 December 2026 and final 20 December 2026.
 
 ### 3.1 Workstreams mapped to the rubric
 

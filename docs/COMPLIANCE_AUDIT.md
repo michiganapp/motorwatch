@@ -67,4 +67,4 @@ editable convenience copy of the report. Neither replaces the PDF or the HTML.
 
 ## Still to confirm (administrative, not documentation standard)
 - Nothing blocking. Programme / cohort is filled as **PGP-AIML capstone** on both covers.
-- Confirm the final report date if it moves from **4 January 2027** (edit the DOCX cover, or the markdown source and rebuild).
+- Dates confirmed by the learner: interim **6 December 2026**, final **20 December 2026**. Both covers rebuilt with these dates.

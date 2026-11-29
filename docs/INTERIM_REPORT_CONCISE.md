@@ -19,7 +19,7 @@ Programme / cohort
 :   PGP-AIML capstone
 
 Report date
-:   28 November 2026
+:   6 December 2026
 
 Repository
 :   github.com/michiganapp/motorwatch
