@@ -331,12 +331,10 @@ The final phase will: (1) calibrate the selected model on validation and report 
 
 The executed notebook (`notebooks/Rajeesh_Vengilatt_MotorWatch_Notebook.html`) is a separate deliverable, not part of this PDF.
 
-## Appendix B — Core code (abbreviated)
-
-The full source is in the repository. The essential registration and tuning logic is:
+## Appendix B — Raw code and representative outputs
 
 ```python
-# scripts/register_engine_data.py — validate then persist the summary
+# scripts/register_engine_data.py — validate, then persist the summary
 frame = load_engine()
 summary = validate_engine(frame)
 REGISTRATION_PATH.write_text(json.dumps(summary, indent=2))
@@ -346,28 +344,65 @@ splits = load_engine_splits()
 metrics = train_engine(splits["train"], splits["validation"])
 ```
 
-## Appendix C — Rubric traceability
+Excerpt of `reports/engine_data_registration.json` (rounded; full precision in the file):
 
-**Table 12. Where each criterion is evidenced.**
+```json
+{
+  "rows": 19535, "columns": 7, "missing_values": 0, "duplicate_rows": 0,
+  "target_counts": {"1": 12317, "0": 7218}, "target_rate": 0.63,
+  "range_flags": [{"sensor": "Coolant temp", "value": 195.53, "rule": "max 120"}]
+}
+```
 
-| Criterion | Points | Evidence |
+First row of the MLflow comparison record (`reports/engine_metrics.json`; values rounded here, full precision retained in the record):
+
+```json
+{
+  "Model": "Random Forest", "Candidates": 8, "CV ROC-AUC": 0.69,
+  "Fold scores": [0.70, 0.69, 0.70], "Validation ROC-AUC": 0.69,
+  "Validation F1": 0.71, "Best params": {
+    "max_depth": 12, "min_samples_leaf": 1, "n_estimators": 400
+  }
+}
+```
+
+All 24 candidate parameter sets, fold scores and grid definitions are in the notebook and in MLflow; only a representative sample is printed here.
+
+## Appendix C — External research and references
+
+These sources informed the method choices. No text, code or figure was copied from them; the dataset itself was supplied with the capstone brief.
+
+| Source | What it supported here |
+|---|---|
+| Breiman, L. (2001), *Random Forests*, Machine Learning 45, 5–32 | Random Forest as one of the three approved candidate families |
+| Friedman, J. H. (2001), *Greedy function approximation: a gradient boosting machine*, Annals of Statistics 29(5), 1189–1232 | Gradient Boosting candidate and its shallow-tree, low-learning-rate configuration |
+| Hastie, Tibshirani & Friedman (2009), *The Elements of Statistical Learning*, 2nd ed., Springer | Stratified k-fold cross-validation, grid search and out-of-sample model selection |
+| Saito & Rehmsmeier (2015), *The precision-recall plot is more informative than the ROC plot when evaluating classifiers on imbalanced datasets*, PLOS ONE 10(3), e0118432 | PR-AUC as a companion to ROC-AUC and the 63% no-skill baseline in §3–§5 |
+| Pedregosa et al. (2011), *Scikit-learn: Machine Learning in Python*, JMLR 12, 2825–2830 | Implementation of grids, metrics and permutation importance |
+| Zaharia et al. (2018), *Accelerating the Machine Learning Lifecycle with MLflow*, IEEE Data Engineering Bulletin 41(4) | Experiment tracking of every candidate parameter set |
+| Matzka (2020), *AI4I 2020 Predictive Maintenance Dataset*, UCI Machine Learning Repository | Benchmark context from the earlier prototype; not part of the submitted results |
+
+## Appendix D — Extended tables, plots and additional checks
+
+**Table 12. Additional checks and error analysis behind the interim findings.**
+
+| Check | Result | Interpretation |
 |---|---|---|
-| Data registration | 6 | Section 2; Tables 2–3; `reports/engine_data_registration.json` |
-| EDA | 10 | Section 3; Figures 1–3; Tables 4–5; insights |
-| Data preparation | 10 | Section 4; Tables 6–7; split manifest and CI artifact |
-| Model building and tracking | 8 | Section 5; Tables 8–10; 24 logged candidates, MLflow run and saved model |
-| Business report quality | 6 | This PDF, numbered figures/tables, appendix |
+| Missing values / duplicates | 0 / 0 | No imputation or de-duplication decision can leak across splits |
+| Range flag | 1 of 19,535 coolant readings at 195.53 °C (0.005%) | Inside the 0.1% tolerance: flagged, then removed in preparation |
+| Largest sensor-to-sensor correlation | 0.07 (oil vs coolant temperature) | No redundancy to drop, no collinearity to stabilise |
+| Engineered ratio correlations | \|r\| ≤ 0.02 | No linear gain; non-linear effect tested in §5 and absent |
+| Leakage guard | Target excluded; non-finite matrix check passed | No label leakage in the 10-column model matrix |
+| Split hashes | SHA-256 per split in `split_manifest.json` | Every result is tied to an immutable split |
+| Threshold sensitivity | Recall 1.00 → 0.46 as threshold 0.30 → 0.70 | Operating point is an inspection-cost choice, not a metric optimum |
 
-## Appendix D — Analysis evidence index
+![Figure 7 — Sensor distributions](reports/figures/engine_02_sensor_distributions.png)
 
-**Table 13. Where the detailed research and analysis can be inspected.**
+**Figure 7.** Univariate sensor distributions supporting §3.3: the long right tail of fuel pressure and the narrow temperature bands explain why medians are reported beside means.
 
-| PDF section | Executed notebook | Machine record |
-|---|---|---|
-| §2 Registration | Notebook §1 | `reports/engine_data_registration.json` |
-| §3 EDA | Notebook §2 | `reports/engine_eda_summary.json`, `reports/figures/engine_01–05.png` |
-| §4 Preparation | Notebook §3 | `data/processed/engine/split_manifest.json`, CI artifact |
-| §5 Model and tracking | Notebook §4 | MLflow run ID inside `reports/engine_metrics.json` |
+![Figure 8 — Validation ROC curve](reports/figures/engine_07_roc_curve.png)
+
+**Figure 8.** Validation ROC curve supporting Figure 5: the curve stays close to the diagonal, consistent with ROC-AUC 0.70.
 
 ## Appendix E — Repository structure and workflow evidence
 
@@ -378,14 +413,12 @@ motorwatch/
 │   └── processed/engine/{train,validation,test}.csv + split_manifest.json
 ├── scripts/{register_engine_data,engine_eda,prepare_engine_data,tune_engine_models}.py
 ├── src/engine/{schema,data,features,eda,train}.py
-├── models/engine_best.joblib
+├── models/engine_best.joblib + engine_build_info.json
 ├── reports/figures/engine_*.png + engine_*.json
 ├── notebooks/Rajeesh_Vengilatt_MotorWatch_Notebook.{ipynb,html}
 └── .github/workflows/{ci.yml,pipeline.yml}
 ```
 
-![Figure 7 — Successful ML Pipeline run](docs/evidence/02_workflow_success.png)
+![Figure 9 — Successful ML Pipeline run](docs/evidence/02_workflow_success.png)
 
-**Figure 7.** GitHub Actions evidence: the `data` job publishes the
-`motorwatch-engine-splits` artifact and the `model` job downloads it. The run is
-green; the artifact name is confirmed in the workflow configuration.
+**Figure 9.** GitHub Actions evidence: the `data` job publishes the `motorwatch-engine-splits` artifact and the `model` job downloads it. The run is green; the artifact name is confirmed in the workflow configuration.

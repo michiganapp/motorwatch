@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import re
 import subprocess
 import tempfile
 import time
@@ -214,19 +215,27 @@ body { font-size: 11pt; line-height: 1.65; }
 h2 { margin: 26px 0 12px; }
 img { max-height: 150mm; }
 """
-        # The expanded interim analysis needs a tighter body grid to stay in
-        # the brief's 10-15 page window; figures keep their original size.
+        # The expanded analysis plus evidence-heavy appendices must fit the
+        # brief's page limits (10-15 interim, <=25 final).
         if "interim" in SOURCE.name.lower():
             extra_css += """
-body { font-size: 10.2pt; line-height: 1.46; }
-h2 { margin: 18px 0 9px; }
-h3 { margin: 12px 0 5px; }
-p { margin-bottom: 6px; }
+body { font-size: 9.4pt; line-height: 1.38; }
+h2 { margin: 14px 0 7px; }
+h3 { margin: 10px 0 4px; }
+p { margin-bottom: 5px; }
 li { margin-bottom: 2px; }
-table { font-size: 8.6pt; margin: 6px 0 9px; }
-th { padding: 5px 6px; }
-td { padding: 4px 6px; }
-figcaption { font-size: 8.4pt; }
+table { font-size: 8pt; margin: 5px 0 7px; }
+th { padding: 4px 5px; }
+td { padding: 3px 5px; }
+figcaption { font-size: 8pt; }
+img { max-height: 112mm; }
+figure { margin: 7px 0 9px; }
+"""
+        else:
+            extra_css += """
+body { font-size: 10.5pt; line-height: 1.52; }
+h2 { margin: 20px 0 10px; }
+img { max-height: 132mm; }
 """
     html = f"""<!doctype html>
 <html><head><meta charset="utf-8">
@@ -245,7 +254,9 @@ def _keep_table_captions(body: str) -> str:
     soup = BeautifulSoup(body, "html.parser")
     for paragraph in soup.find_all("p"):
         text = paragraph.get_text(" ", strip=True)
-        if not text.startswith("Table "):
+        # Only real captions ("Table 4. ...") count; a sentence such as
+        # "Table 10 is the central result ..." must not steal the next table.
+        if not re.match(r"^Table \d+\.", text):
             continue
         table = paragraph.find_next_sibling("table")
         if table is None:

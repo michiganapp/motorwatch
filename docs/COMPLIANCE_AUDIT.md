@@ -62,7 +62,8 @@ editable convenience copy of the report. Neither replaces the PDF or the HTML.
 
 - §1 of both reports now has explicit subsections (business context, objectives/research questions, **report structure table**, evaluation principles) rather than a single paragraph.
 - Every figure and table is now followed by interpretation with named data points: class comparison by sensor, RPM decile risk gradient, correlation table, operating-point table and a prioritised recommendation table in each report.
-- Interim: 13 numbered tables, 7 figures, 15 pages. Final: 20 numbered tables, 7 figures, 20 pages. All within the brief's page limits.
+- Interim: 12 numbered tables, 9 figures, 15 pages. Final: 20 numbered tables, 13 figures, 25 pages. All within the brief's page limits.
+- Appendices were rebuilt to match the brief's definition: raw code and representative outputs, external research with citations, extended tables and plots, and additional checks/error analysis. Rubric traceability was removed from the PDFs and remains as an internal record in `docs/RUBRIC_AUDIT.md`.
 - The executed notebook now shows zero MLflow INFO lines, zero Tqdm warnings and two-decimal split shares; 17 code cells, 11 figures, 0 errors.
 
 ## Still to confirm (administrative, not documentation standard)

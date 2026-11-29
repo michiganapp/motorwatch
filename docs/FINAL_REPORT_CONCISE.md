@@ -389,15 +389,17 @@ Future work, in priority order: (1) collect service history, engine identifiers 
 .venv/bin/python scripts/tune_engine_models.py
 .venv/bin/python scripts/evaluate_engine_final.py   # run ONCE
 .venv/bin/python scripts/build_final_figures.py
-.venv/bin/python scripts/build_report_docx.py
+.venv/bin/python scripts/build_interim_notebook.py
+.venv/bin/python scripts/build_report_pdf.py --source docs/FINAL_REPORT_CONCISE.md --pdf docs/Rajeesh_Vengilatt_MotorWatch_FinalReport.pdf
+.venv/bin/python scripts/build_report_docx.py --source docs/FINAL_REPORT_CONCISE.md --docx docs/Rajeesh_Vengilatt_MotorWatch_FinalReport.docx
 .venv/bin/streamlit run app.py
 .venv/bin/pytest -q && .venv/bin/ruff check .
 ```
 
-## Appendix B — Core code (abbreviated)
+## Appendix B — Raw code and representative outputs
 
 ```python
-# pages/1_Predict.py — inputs → DataFrame → committed model
+# pages/1_Predict.py — inputs → DataFrame → features → probability
 reading = pd.DataFrame([{"Engine rpm": rpm, "Lub oil pressure": oil_pressure,
                          "Fuel pressure": fuel_pressure, "Coolant pressure": coolant_pressure,
                          "lub oil temp": oil_temp, "Coolant temp": coolant_temp}])
@@ -405,23 +407,46 @@ X = add_engine_features(reading)[FEATURES]
 probability = float(model.predict_proba(X)[0, 1])
 ```
 
-The full source and the executed notebook HTML are separate repository artefacts.
+Excerpt of `reports/engine_final_metrics.json` (rounded here; full precision retained in the record):
 
-## Appendix C — Rubric traceability
+```json
+{
+  "stage": "engine-final-test", "evaluation_count": 1,
+  "test_split_sha256": "ebacbffe3932cde0...",
+  "raw_model": {
+    "threshold": 0.43, "accuracy": 0.66, "precision": 0.66, "recall": 0.94,
+    "f1": 0.78, "roc_auc": 0.70, "pr_auc": 0.80, "brier": 0.21,
+    "confusion_matrix": {"tn": 182, "fp": 901, "fn": 103, "tp": 1745}
+  },
+  "calibrated_model": {"brier": 0.21, "pr_auc": 0.79, "roc_auc": 0.70}
+}
+```
 
-**Table 17. Final rubric coverage.**
+The complete candidate records, MLflow parameters and test record are in the repository; only a sample is printed here.
 
-| Criterion | Points | Evidence |
-|---|---|---|
-| Data registration | 2 | Section 2, registration JSON |
-| EDA | 3 | Section 3; Figures 1–3; Tables 3–5; insights |
-| Data preparation | 4 | Section 4, split manifest and artifact |
-| Model building and tracking | 6 | Section 5, MLflow run and saved model |
-| Model deployment | 12 | Section 6, predictor and requirements |
-| Automated workflow | 15 | Section 7, `pipeline.yml` commit-back |
-| Output evaluation | 8 | Section 8, frozen test results and evidence screenshots |
-| Actionable insights | 4 | Section 9 |
-| Business report quality | 6 | This PDF, numbered figures/tables, appendix |
+## Appendix C — Extended tables and additional plots
+
+**Table 17. Cross-validation fold detail from the MLflow comparison record (ROC-AUC, rounded).**
+
+| Model | Fold 1 | Fold 2 | Fold 3 | Mean CV | Validation |
+|---|---|---|---|---|---|
+| Random Forest | 0.70 | 0.69 | 0.70 | 0.69 | 0.69 |
+| Gradient Boosting | 0.70 | 0.69 | 0.70 | 0.70 | 0.70 |
+| HistGradientBoosting | 0.70 | 0.69 | 0.70 | 0.70 | 0.70 |
+
+The fold spread is 0.01 or less for every family. The table supports §5's conclusion that model choice within these three families is not statistically decisive, and it is reproduced from the machine record rather than re-typed from memory.
+
+![Figure 8 — Validation ROC curve](reports/figures/engine_07_roc_curve.png)
+
+**Figure 8.** Validation ROC curve supporting §5 and §8: ROC-AUC 0.70 with a curve close to the diagonal.
+
+![Figure 9 — Validation calibration curve](reports/figures/engine_10_calibration.png)
+
+**Figure 9.** Validation calibration curve supporting §8: the raw scores track the base rate closely, which is why isotonic calibration was tested and then rejected.
+
+![Figure 10 — Standardised condition profile](reports/figures/engine_05_condition_profile.png)
+
+**Figure 10.** Standardised sensor profile by condition supporting §3.4: RPM is the only channel with a visible separation; temperature bands overlap.
 
 ## Appendix D — Data dictionary and model card
 
@@ -434,7 +459,7 @@ The full source and the executed notebook HTML are separate repository artefacts
 | Fuel pressure | float | 0–21.14 bar | Fuel supply pressure |
 | Coolant pressure | float | 0–7.48 bar | Coolant pressure |
 | lub oil temp | float | 71.32–89.58 °C | Oil temperature |
-| Coolant temp | float | 61.67–120 °C | Coolant temperature |
+| Coolant temp | float | 61.67–118.37 °C | Coolant temperature |
 | Engine Condition | binary | 0 / 1 | 0 healthy, 1 faulty |
 
 **Table 19. Model card.**
@@ -451,14 +476,45 @@ The full source and the executed notebook HTML are separate repository artefacts
 | Limitations | Weak signal, poor calibration, no time dimension |
 | Lineage | `models/engine_best.joblib`, MLflow `reports/engine_metrics.json` |
 
-## Appendix E — Analysis evidence index
+## Appendix E — External research and references
 
-**Table 20. Detailed analysis locations.**
+These sources informed the method choices. No text, code or figure was copied from them; the dataset itself was supplied with the capstone brief.
 
-| PDF section | Executed notebook | Machine record |
+| Source | What it supported here |
+|---|---|
+| Breiman, L. (2001), *Random Forests*, Machine Learning 45, 5–32 | Random Forest as a candidate family |
+| Friedman, J. H. (2001), *Greedy function approximation: a gradient boosting machine*, Annals of Statistics 29(5), 1189–1232 | Gradient Boosting and its shallow-tree configuration |
+| Hastie, Tibshirani & Friedman (2009), *The Elements of Statistical Learning*, 2nd ed., Springer | Cross-validation, grid search and model selection |
+| Saito & Rehmsmeier (2015), *The precision-recall plot is more informative than the ROC plot when evaluating classifiers on imbalanced datasets*, PLOS ONE 10(3), e0118432 | PR-AUC and the 63% no-skill baseline in §8 |
+| Zadrozny & Elkan (2002), *Transforming classifier scores into accurate multiclass probability estimates*, KDD | Isotonic calibration trial on validation only |
+| Pedregosa et al. (2011), *Scikit-learn: Machine Learning in Python*, JMLR 12, 2825–2830 | Implementation of grids, metrics and permutation importance |
+| Zaharia et al. (2018), *Accelerating the Machine Learning Lifecycle with MLflow*, IEEE Data Engineering Bulletin 41(4) | Tracking all 24 candidate configurations |
+| Matzka (2020), *AI4I 2020 Predictive Maintenance Dataset*, UCI Machine Learning Repository | Benchmark context from the earlier prototype; not part of submitted results |
+| Streamlit documentation (`streamlit.io/docs`) and GitHub Actions documentation (`docs.github.com/actions`) | Deployment and workflow implementation in §§6–7 |
+
+## Appendix F — Additional checks, error analysis and submission evidence
+
+**Table 20. Checks performed beyond the main-body results.**
+
+| Check | Result | Interpretation |
 |---|---|---|
-| §§2–3 Data and EDA | Notebook §§1–2 | `reports/engine_data_registration.json`, `engine_eda_summary.json`, figures `engine_01–05` |
-| §5 Model and tracking | Notebook §4 | MLflow run in `reports/engine_metrics.json` |
-| §8 Final test | — (scored once) | `reports/engine_final_metrics.json`, figures `engine_12–13` |
-| §6 Deployment | — | `pages/1_Predict.py`, `requirements.txt` |
-| §7 Workflow | — | `.github/workflows/pipeline.yml` |
+| Missing values / duplicates | 0 / 0 | No imputation or de-duplication decision can leak across splits |
+| Range flag | 1 of 19,535 coolant readings at 195.53 °C (0.005%) | Flagged at registration, removed in preparation |
+| Largest sensor-to-sensor correlation | 0.07 | No redundancy or collinearity to correct |
+| Engineered ratio correlations | \|r\| ≤ 0.02 | Ratios add no linear signal; confirmed by the tuned models |
+| Leakage guard | Target excluded; non-finite check passed | No label leakage in the 10-column matrix |
+| Test hash verification | SHA-256 `ebacbffe3932cde0…` matched the manifest | The frozen split was the one prepared earlier |
+| Calibration check | Isotonic Brier 0.21 vs raw 0.21 on test | Calibration did not help; raw scores are reported |
+| Test scoring count | 1 | No threshold or model was changed after looking at test results |
+
+![Figure 11 — Repository folder structure](docs/evidence/01_github_folder_structure.png)
+
+**Figure 11.** Repository structure evidence for the submitted project.
+
+![Figure 12 — Successful workflow run](docs/evidence/02_workflow_success.png)
+
+**Figure 12.** Green CI/ML Pipeline run for the retraining and commit-back workflow.
+
+![Figure 13 — Streamlit prediction](docs/evidence/03_streamlit_prediction.png)
+
+**Figure 13.** Live Community Cloud predictor returning a class, probability and recommendation.
