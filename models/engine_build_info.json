@@ -1,8 +1,15 @@
 {
+<<<<<<< Updated upstream
   "generated_at": "2026-11-29T07:22:14.037293+00:00",
   "model": "Gradient Boosting",
   "model_path": "models/engine_best.joblib",
   "mlflow_run_id": "65462db101bd4a3ab54bb05e9848d0af",
+=======
+  "generated_at": "2026-11-29T08:31:28.519003+00:00",
+  "model": "Gradient Boosting",
+  "model_path": "models/engine_best.joblib",
+  "mlflow_run_id": "0beff313b87b461185bac9a21ef86518",
+>>>>>>> Stashed changes
   "threshold": 0.4262,
   "validation_roc_auc": 0.6982,
   "validation_pr_auc": 0.7953,

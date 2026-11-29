@@ -50,8 +50,8 @@ code cell clones the public repository and installs the one extra package
         ("markdown", "## 0. Setup"),
         ("code", """# --- Environment bootstrap -------------------------------------------------
 # Local run: use the repository this notebook lives in.
-# Google Colab: clone the public repository, install the one package Colab
-# does not ship (mlflow), then continue unchanged.
+# Google Colab: clone the public repository once, install the one package
+# Colab does not ship (mlflow), then continue. Safe to re-run.
 import os
 import subprocess
 import sys
@@ -64,23 +64,40 @@ warnings.filterwarnings("ignore", message=".*IProgress not found.*")
 IN_COLAB = "google.colab" in sys.modules
 REPO_URL = "https://github.com/michiganapp/motorwatch.git"
 
+
+def find_repository(start: Path):
+    \"\"\"Return the first folder that looks like the MotorWatch repository.\"\"\"
+    for candidate in [start, *start.parents]:
+        if (candidate / "src" / "engine").is_dir() and (
+            candidate / "data" / "engine_data.csv"
+        ).is_file():
+            return candidate
+    return None
+
+
+repository = find_repository(Path.cwd())
+if repository is None:
+    # Absolute target so re-running this cell never nests a clone.
+    target = Path("/content/motorwatch") if IN_COLAB else Path.cwd() / "motorwatch"
+    if not (target / "src").is_dir():
+        subprocess.run(
+            ["git", "clone", "--depth", "1", REPO_URL, str(target)], check=True
+        )
+    repository = target
+
+os.chdir(repository)
+ROOT = Path.cwd()
+sys.path.insert(0, str(ROOT))
+
 if IN_COLAB:
-    if not Path("motorwatch/src").exists():
-        subprocess.run(["git", "clone", "--depth", "1", REPO_URL], check=True)
-    os.chdir("motorwatch")
     try:
         import mlflow  # noqa: F401
     except ImportError:
-        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "mlflow"], check=True)
-    print("Colab bootstrap complete")
-else:
-    print("Local run: using the repository in the working directory")
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q", "mlflow"], check=True
+        )
 
-ROOT = Path.cwd()
-if not (ROOT / "src").exists() and (ROOT.parent / "src").exists():
-    os.chdir(ROOT.parent)
-ROOT = Path.cwd()
-sys.path.insert(0, str(ROOT))
+print("Colab bootstrap complete" if IN_COLAB else "Local run: using the repository")
 print("Working directory:", ROOT)
 """),
         ("code", """import json
@@ -330,9 +347,12 @@ commit it. The saved artefact contains the full preprocessing-free pipeline for
 these numeric features; the Streamlit app applies the same feature engineering
 before calling `predict_proba`.
 """),
-        ("code", """from src.engine.train import ENGINE_MODEL_PATH
+        ("code", """from src.config import ROOT as REPO_ROOT
+from src.engine.train import ENGINE_MODEL_PATH
 
-print("Saved:", ENGINE_MODEL_PATH.relative_to(ROOT))
+# Relative to the config root, which is derived from the package location, so
+# it stays correct even if the working directory moves.
+print("Saved:", ENGINE_MODEL_PATH.relative_to(REPO_ROOT))
 print("Exists:", ENGINE_MODEL_PATH.exists(),
       "| size:", f"{ENGINE_MODEL_PATH.stat().st_size / 1024:.0f} KB")
 print("MLflow run:", metrics["mlflow_run_id"])
