@@ -1,16 +1,39 @@
 <div class="cover" markdown="1">
 
+<div class="cover-top" markdown="1">
+
 # MotorWatch
 
 ## Final Project Report
 
 ### A reproducible predictive-maintenance pipeline on official engine sensor data
 
-**Learner:** Rajeesh Vengilatt · **Programme / cohort:** PGP-AIML capstone
+</div>
 
-**Date:** 4 January 2027 (assumed) · **Repository:** https://github.com/michiganapp/motorwatch · **App:** https://motorwatch-4nfu79jnnwa3jtzdn8uv3h.streamlit.app
+<div class="cover-meta" markdown="1">
 
-The frozen test split was scored once; its hash was verified before evaluation.
+Learner
+:   Rajeesh Vengilatt
+
+Programme / cohort
+:   PGP-AIML capstone
+
+Report date
+:   4 January 2027
+
+Repository
+:   github.com/michiganapp/motorwatch
+
+Application
+:   motorwatch-4nfu79jnnwa3jtzdn8uv3h.streamlit.app
+
+</div>
+
+<div class="cover-foot" markdown="1">
+
+**Evaluation note.** The frozen test split was scored once; its SHA-256 hash was verified before evaluation.
+
+</div>
 
 </div>
 

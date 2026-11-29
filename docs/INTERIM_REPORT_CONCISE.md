@@ -1,16 +1,36 @@
 <div class="cover" markdown="1">
 
+<div class="cover-top" markdown="1">
+
 # MotorWatch
 
 ## Interim Project Report
 
 ### Predictive maintenance on official engine sensor data
 
-**Learner:** Rajeesh Vengilatt · **Programme / cohort:** PGP-AIML capstone
+</div>
 
-**Date:** 28 November 2026 · **Repository:** https://github.com/michiganapp/motorwatch
+<div class="cover-meta" markdown="1">
 
-**Scope:** data registration → EDA → data preparation → model building with experimentation tracking. Test evaluation is reserved for the final report.
+Learner
+:   Rajeesh Vengilatt
+
+Programme / cohort
+:   PGP-AIML capstone
+
+Report date
+:   28 November 2026
+
+Repository
+:   github.com/michiganapp/motorwatch
+
+</div>
+
+<div class="cover-foot" markdown="1">
+
+**Scope.** Data registration → EDA → data preparation → model building with experimentation tracking. Test evaluation is reserved for the final report.
+
+</div>
 
 </div>
 

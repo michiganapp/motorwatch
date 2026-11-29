@@ -119,26 +119,62 @@ figcaption {
 .page-break { page-break-after: always; height: 0; }
 .keep { page-break-inside: avoid; }
 .cover {
-  min-height: 245mm;
+  min-height: 244mm;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   text-align: left;
   border-top: 10px solid #0f2a44;
-  padding-top: 30mm;
+  padding-top: 20mm;
 }
-.cover h1 { font-size: 40pt; letter-spacing: -0.5px; margin-bottom: 4px; }
-.cover h2 { border: none; font-size: 20pt; color: #1d4ed8; margin: 0 0 18px; }
-.cover h3 {
-  font-size: 13pt;
+.cover-top h1 { font-size: 40pt; letter-spacing: -0.6px; margin: 0 0 2px; }
+.cover-top h2 { border: none; font-size: 19pt; color: #1d4ed8; margin: 0 0 18px; padding: 0; }
+.cover-top h3 {
+  font-size: 12.5pt;
   font-weight: 500;
   color: #374151;
-  max-width: 150mm;
+  max-width: 140mm;
   line-height: 1.45;
-  margin-bottom: 30mm;
+  margin: 0;
+  border-top: 1px solid #dbe4ee;
+  padding-top: 11px;
 }
-.cover p { font-size: 10.5pt; margin: 2px 0; text-align: left; }
-.cover strong { color: #0f2a44; }
+.cover-meta {
+  margin-top: 52mm;
+  max-width: 168mm;
+}
+.cover-meta dl {
+  display: grid;
+  grid-template-columns: 40mm 1fr;
+  row-gap: 6px;
+  margin: 0;
+  align-items: baseline;
+}
+.cover-meta dt {
+  font-size: 10.5pt;
+  font-weight: 600;
+  color: #0f2a44;
+  margin: 0;
+}
+.cover-meta dd {
+  font-size: 10.5pt;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cover-meta strong { color: #0f2a44; }
+.cover-foot {
+  margin-top: auto;
+  border-top: 1px solid #dbe4ee;
+  padding-top: 7px;
+  max-width: 168mm;
+}
+.cover-foot p {
+  font-size: 9.2pt;
+  color: #4b5563;
+  margin: 0;
+  text-align: left;
+  line-height: 1.5;
+}
+.cover-foot strong { color: #374151; }
 """
 
 TITLE = "MotorWatch — Interim Project Report"
@@ -166,7 +202,9 @@ def render_html() -> str:
 
     body = markdown.markdown(
         text,
-        extensions=["tables", "fenced_code", "md_in_html", "sane_lists", "attr_list"],
+        extensions=[
+            "tables", "fenced_code", "md_in_html", "sane_lists", "attr_list", "def_list"
+        ],
     )
     body = _keep_table_captions(body)
     extra_css = ""

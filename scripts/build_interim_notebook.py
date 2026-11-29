@@ -42,23 +42,49 @@ is **not** scored here; final test evaluation is reserved for the final report.
 **Dataset:** `engine_data.csv`, supplied with the capstone problem statement.
 19,535 readings, six engine sensors and a binary `Engine Condition`
 (0 = healthy, 1 = faulty).
+
+**Running elsewhere:** the notebook is self-locating. On Google Colab the first
+code cell clones the public repository and installs the one extra package
+(`mlflow`), so *Runtime → Run all* reproduces every output below.
 """),
         ("markdown", "## 0. Setup"),
-        ("code", """from pathlib import Path
-import json
+        ("code", """# --- Environment bootstrap -------------------------------------------------
+# Local run: use the repository this notebook lives in.
+# Google Colab: clone the public repository, install the one package Colab
+# does not ship (mlflow), then continue unchanged.
 import os
+import subprocess
 import sys
 import warnings
+from pathlib import Path
 
-warnings.filterwarnings("ignore", category=FutureWarning)
+# mlflow imports tqdm, which warns about missing ipywidgets on a bare kernel.
 warnings.filterwarnings("ignore", message=".*IProgress not found.*")
-os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
+
+IN_COLAB = "google.colab" in sys.modules
+REPO_URL = "https://github.com/michiganapp/motorwatch.git"
+
+if IN_COLAB:
+    if not Path("motorwatch/src").exists():
+        subprocess.run(["git", "clone", "--depth", "1", REPO_URL], check=True)
+    os.chdir("motorwatch")
+    try:
+        import mlflow  # noqa: F401
+    except ImportError:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "mlflow"], check=True)
+    print("Colab bootstrap complete")
+else:
+    print("Local run: using the repository in the working directory")
 
 ROOT = Path.cwd()
 if not (ROOT / "src").exists() and (ROOT.parent / "src").exists():
     os.chdir(ROOT.parent)
 ROOT = Path.cwd()
 sys.path.insert(0, str(ROOT))
+print("Working directory:", ROOT)
+"""),
+        ("code", """import json
+import warnings
 
 import matplotlib
 %matplotlib inline
@@ -71,11 +97,14 @@ from IPython.display import Image, Markdown, display
 from src.config import FIGURES_DIR, MLFLOW_EXPERIMENT, MLFLOW_TRACKING_URI, SEED
 from src.engine.schema import FEATURES, SENSORS, TARGET
 
+warnings.filterwarnings("ignore", category=FutureWarning)
+warnings.filterwarnings("ignore", message=".*IProgress not found.*")
+os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
+
 sns.set_theme(style="whitegrid", context="notebook")
 pd.set_option("display.max_columns", 50)
 pd.set_option("display.width", 140)
 FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-print("Working directory:", ROOT)
 print("pandas", pd.__version__, "| matplotlib", matplotlib.__version__)
 """),
         ("markdown", """## 1. Data registration

@@ -29,15 +29,21 @@ tuned, MLflow-tracked model. It does **not** score the frozen test split.
 .venv/bin/python scripts/prepare_engine_data.py    # clean + stratified 70/15/15 splits
 .venv/bin/python scripts/tune_engine_models.py     # grid search + MLflow + saved model
 .venv/bin/python scripts/build_interim_notebook.py # execute notebook, export HTML
-.venv/bin/python scripts/build_report_pdf.py       # styled PDF with page numbers
+.venv/bin/python scripts/build_report_pdf.py \
+  --source docs/INTERIM_REPORT_CONCISE.md \
+  --pdf docs/Rajeesh_Vengilatt_MotorWatch_InterimReport.pdf
+.venv/bin/python scripts/build_report_docx.py \
+  --source docs/INTERIM_REPORT_CONCISE.md \
+  --docx docs/Rajeesh_Vengilatt_MotorWatch_InterimReport.docx
 ```
 
 | Deliverable | Path |
 |---|---|
-| Interim report (PDF) | `docs/Raj_MotorWatch_InterimReport.pdf` |
-| Executed notebook (HTML) | `notebooks/Raj_MotorWatch_Notebook.html` |
-| Notebook source | `notebooks/Raj_MotorWatch_Notebook.ipynb` |
-| Report source | `docs/INTERIM_REPORT.md` |
+| Interim report (PDF, submits) | `docs/Rajeesh_Vengilatt_MotorWatch_InterimReport.pdf` |
+| Interim report (editable Word) | `docs/Rajeesh_Vengilatt_MotorWatch_InterimReport.docx` |
+| Executed notebook (HTML, submits) | `notebooks/Rajeesh_Vengilatt_MotorWatch_Notebook.html` |
+| Notebook source (runs in Colab) | `notebooks/Rajeesh_Vengilatt_MotorWatch_Notebook.ipynb` |
+| Report source | `docs/INTERIM_REPORT_CONCISE.md` |
 | Tuning results | `reports/engine_metrics.json` |
 | Registration record | `reports/engine_data_registration.json` |
 | EDA summary | `reports/engine_eda_summary.json` |
@@ -47,11 +53,17 @@ CI (`.github/workflows/ci.yml`) runs registration, EDA and preparation in the
 `data` job, uploads `data/processed/engine/` as the `motorwatch-engine-splits`
 artifact, and the `model` job downloads it before tuning.
 
-> Generated deliverables (`docs/*.pdf`, `docs/*.html`, `notebooks/*.ipynb`,
-> `notebooks/*.html`, `reports/`) and copied course references (`docs/course/`)
+> Generated deliverables (`docs/*.pdf`, `docs/*.html`, `docs/*.docx`,
+> `notebooks/*.ipynb`, `notebooks/*.html`, `reports/`) and copied course
+> references (`docs/course/`)
 > are **gitignored**. They remain on disk and can be regenerated with the
 > scripts above. The committed model artefacts are `models/engine_best.joblib`
 > and `models/engine_build_info.json`.
+>
+> The notebook is self-locating: on Google Colab the first cell clones this
+> public repository and installs `mlflow`, then *Runtime → Run all* reproduces
+> every output. The `.ipynb` is the editable source; the HTML export is the
+> submitted evidence.
 
 > The earlier AI4I artefacts (`reports/data_registration.json`,
 > `reports/tuning_results.json`, `models/detection_*.joblib`, simulator outputs)
