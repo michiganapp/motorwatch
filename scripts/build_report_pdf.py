@@ -53,7 +53,7 @@ h2 {
 }
 h3 { font-size: 12pt; margin: 16px 0 6px; page-break-after: avoid; }
 h4 { font-size: 10.8pt; margin: 12px 0 4px; }
-p { margin: 0 0 8px; text-align: justify; }
+p { margin: 0 0 8px; text-align: left; }
 ul, ol { margin: 0 0 9px 0; padding-left: 20px; }
 li { margin-bottom: 3px; }
 strong { color: #0f2a44; }
@@ -213,6 +213,20 @@ def render_html() -> str:
 body { font-size: 11pt; line-height: 1.65; }
 h2 { margin: 26px 0 12px; }
 img { max-height: 150mm; }
+"""
+        # The expanded interim analysis needs a tighter body grid to stay in
+        # the brief's 10-15 page window; figures keep their original size.
+        if "interim" in SOURCE.name.lower():
+            extra_css += """
+body { font-size: 10.2pt; line-height: 1.46; }
+h2 { margin: 18px 0 9px; }
+h3 { margin: 12px 0 5px; }
+p { margin-bottom: 6px; }
+li { margin-bottom: 2px; }
+table { font-size: 8.6pt; margin: 6px 0 9px; }
+th { padding: 5px 6px; }
+td { padding: 4px 6px; }
+figcaption { font-size: 8.4pt; }
 """
     html = f"""<!doctype html>
 <html><head><meta charset="utf-8">

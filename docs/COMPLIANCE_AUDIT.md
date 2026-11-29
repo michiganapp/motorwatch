@@ -15,7 +15,7 @@ rename to **Rajeesh Vengilatt**.
 | Figures/tables numbered, titled, legible axes and legends | ✅ | Interim: 6 figures, 8 tables; Final: 5 figures, 13 tables; 200 dpi figures with titles |
 | Numbers shown to two decimal places | ✅ | Main-body figures rounded to 2 dp; full precision remains in the notebook and JSON records |
 | No raw code in the main body; code and large outputs in appendix | ✅ | Code only in Appendix B of both PDFs; full code in the notebook |
-| Report professional and concise, ideally ≤25 pages | ✅ | Interim 11 pages; Final 13 pages |
+| Report professional and concise, ideally ≤25 pages | ✅ | Interim 15 pages (10–15 required); Final 20 pages (≤25) |
 | Final section of actionable insights and recommendations | ✅ | Interim §6; Final §9 |
 | Appendices for supplementary material | ✅ | Appendices A–D (interim), A–E (final): commands, code, rubric traceability, evidence index, model card, data dictionary |
 | Numbered pages and consistent formatting | ✅ | Chrome PDF with A4 page-number footer |
@@ -57,6 +57,13 @@ editable convenience copy of the report. Neither replaces the PDF or the HTML.
 - Notebook hardened for Google Colab: the first cell clones the public
   repository and installs `mlflow`, so *Runtime → Run all* reproduces every output.
 - Word versions generated with `scripts/build_report_docx.py` for last-minute edits.
+
+## Analysis depth and report structure (29 Nov 2026)
+
+- §1 of both reports now has explicit subsections (business context, objectives/research questions, **report structure table**, evaluation principles) rather than a single paragraph.
+- Every figure and table is now followed by interpretation with named data points: class comparison by sensor, RPM decile risk gradient, correlation table, operating-point table and a prioritised recommendation table in each report.
+- Interim: 13 numbered tables, 7 figures, 15 pages. Final: 20 numbered tables, 7 figures, 20 pages. All within the brief's page limits.
+- The executed notebook now shows zero MLflow INFO lines, zero Tqdm warnings and two-decimal split shares; 17 code cells, 11 figures, 0 errors.
 
 ## Still to confirm (administrative, not documentation standard)
 - Nothing blocking. Programme / cohort is filled as **PGP-AIML capstone** on both covers.

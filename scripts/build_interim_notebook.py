@@ -101,6 +101,7 @@ print("Colab bootstrap complete" if IN_COLAB else "Local run: using the reposito
 print("Working directory:", ROOT)
 """),
         ("code", """import json
+import logging
 import warnings
 
 import matplotlib
@@ -117,6 +118,9 @@ from src.engine.schema import FEATURES, SENSORS, TARGET
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", message=".*IProgress not found.*")
 os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
+# Keep setup chatter out of the results; errors and warnings still show.
+logging.getLogger("mlflow").setLevel(logging.ERROR)
+logging.getLogger("alembic").setLevel(logging.ERROR)
 
 sns.set_theme(style="whitegrid", context="notebook")
 pd.set_option("display.max_columns", 50)
@@ -239,6 +243,8 @@ downloaded by the model job.
 
 manifest = prepare()
 split_table = pd.DataFrame(manifest["splits"]).T
+split_table["share"] = split_table["share"].map(lambda value: f"{value:.2%}")
+split_table["faulty_rate"] = split_table["faulty_rate"].map(lambda value: f"{value:.2%}")
 display(split_table[["rows", "share", "faulty", "faulty_rate"]])
 print("Cleaning:", manifest["cleaning"])
 print("\\nManifest notes:", *manifest["notes"], sep="\\n  - ")
