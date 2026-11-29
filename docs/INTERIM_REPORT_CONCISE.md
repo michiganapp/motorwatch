@@ -121,6 +121,8 @@ Second, the pressure minima display as 0.00 bar but are actually 0.003, 0.003 an
 
 Third, the raw coolant maximum of 195.53 °C is physically implausible: a pressurised cooling system boils near 120–130 °C, so this reading is a sensor or unit fault, not an operating condition. It is one row in 19,535 (0.005%), inside the 0.1% tolerance, and is therefore flagged at registration and removed in preparation rather than rejected outright.
 
+**Evidence.** The repository layout required by the first rubric area — the canonical `data/`, `scripts/`, `src/`, `models/` and `reports/` folders — is shown in the GitHub screenshot in Appendix E, Figure 9.
+
 ## 3. Exploratory data analysis
 
 **Methodology.** Three views answer three different questions. Univariate views ask whether the target is balanced and how each sensor is distributed. Bivariate views ask whether the classes differ on a single sensor, and by how much relative to that sensor's spread. Multivariate views ask whether sensors duplicate one another and whether a combination separates the classes better than one sensor alone. All figures are generated from the registered CSV at 200 dpi into `reports/figures/`; the flagged coolant row is removed, leaving 19,534 readings.
@@ -217,7 +219,7 @@ Fuel pressure shows a weaker gradient in the same direction: 51.5% faulty in the
 | Validation | 2,930 | 15% | 1,847 | 63.0% |
 | Test | 2,931 | 15% | 1,848 | 63.0% |
 
-Stratification holds the faulty rate at 63.0% in all three splits, so validation and test results are not distorted by a class shift. The 70/15/15 layout meets the rubric's train/test requirement and extends it: the 15% validation split absorbs all model and threshold selection, leaving the test split unscored until the final report. The `data` job uploads `data/processed/engine/` as the `motorwatch-engine-splits` workflow artifact and the `model` job downloads it before tuning; the configuration is in `.github/workflows/ci.yml` and the green run is shown in Appendix E.
+Stratification holds the faulty rate at 63.0% in all three splits, so validation and test results are not distorted by a class shift. The 70/15/15 layout meets the rubric's train/test requirement and extends it: the 15% validation split absorbs all model and threshold selection, leaving the test split unscored until the final report. The `data` job uploads `data/processed/engine/` as the `motorwatch-engine-splits` workflow artifact and the `model` job downloads it before tuning; the configuration is in `.github/workflows/ci.yml` and the green run that publishes and consumes the artifact is shown in Appendix E, Figure 10.
 
 **Table 7. Engineered features and their measured value.**
 
@@ -419,6 +421,10 @@ motorwatch/
 └── .github/workflows/{ci.yml,pipeline.yml}
 ```
 
-![Figure 9 — Successful ML Pipeline run](docs/evidence/02_workflow_success.png)
+![Figure 9 — Repository folder structure](docs/evidence/01_github_folder_structure.png)
 
-**Figure 9.** GitHub Actions evidence: the `data` job publishes the `motorwatch-engine-splits` artifact and the `model` job downloads it. The run is green; the artifact name is confirmed in the workflow configuration.
+**Figure 9.** GitHub repository folder structure — the evidence for rubric area 1 (data registration): the canonical `data/`, `scripts/`, `src/`, `models/`, `reports/`, `notebooks/` and `.github/workflows/` folders are all present.
+
+![Figure 10 — Successful ML Pipeline run](docs/evidence/02_workflow_success.png)
+
+**Figure 10.** GitHub Actions evidence for rubric area 3 (data preparation): the `data` job publishes the `motorwatch-engine-splits` artifact and the `model` job downloads it. The run is green; the artifact name is confirmed in the workflow configuration.

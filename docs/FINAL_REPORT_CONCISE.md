@@ -105,6 +105,8 @@ Three rules were fixed before test evaluation: accuracy is not the headline metr
 
 The checks establish three things needed downstream. The schema and dtype checks mean the 10-column model matrix can be built without coercion. The zero-missing/zero-duplicate result means no imputation or de-duplication decision can leak information across splits. The class counts make the 63.05% baseline explicit, which determines which metrics are meaningful. The split hash is the audit anchor: `scripts/evaluate_engine_final.py` refuses to score a test set whose hash differs from the manifest, so a changed split cannot silently produce comparable-looking results.
 
+**Evidence.** The repository folder structure required by the first rubric area is shown in Appendix F, Figure 11.
+
 ## 3. Exploratory Data Analysis
 
 **Methodology.** Univariate, bivariate and multivariate views answer different questions: how the label and each sensor are distributed; how far the classes differ on one sensor relative to its spread; and whether sensor combinations carry signal that single sensors miss. Figures are generated from the registered CSV at 200 dpi into `reports/figures/`; the flagged coolant row is excluded, leaving 19,534 readings.
@@ -279,7 +281,7 @@ The app is a reviewer-facing demonstration, not a production control surface: it
 | 5 | Tune, track, save | `tune_engine_models.py` (24 candidates logged to MLflow) |
 | 6 | Commit back | `git add` → `git commit -m "... [skip ci]"` → `git push` |
 
-The workflow makes the pipeline reproducible on a fresh clone: the model job never assumes files left behind by a local run. The committed artefacts are the model bundle and `models/engine_build_info.json`; generated reports and notebook exports are deliberately gitignored and rebuilt by their own scripts. The green run is evidenced by `docs/evidence/02_workflow_success.png`, and the CI job separately verifies the split hand-off.
+The workflow makes the pipeline reproducible on a fresh clone: the model job never assumes files left behind by a local run. The committed artefacts are the model bundle and `models/engine_build_info.json`; generated reports and notebook exports are deliberately gitignored and rebuilt by their own scripts. The green run is shown in Appendix F, Figure 12, and the CI job separately verifies the split hand-off.
 
 ## 8. Output Evaluation and Results
 
