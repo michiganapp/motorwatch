@@ -10,6 +10,7 @@ __pycache__/
 reports/
 notebooks/*.html
 notebooks/*.ipynb
+notebooks/final/
 docs/*.pdf
 docs/*.html
 docs/*.docx

@@ -3,8 +3,9 @@
 The final notebook extends the interim notebook with the two sections that the
 final rubric adds on top of it: the Streamlit deployment and the automated
 GitHub Actions workflow. It reuses the interim cell definitions (registration,
-EDA, preparation, tuning, MLflow) so both notebooks cannot drift apart, then
-replaces the closing summary with final-specific sections.
+EDA, preparation, tuning, MLflow), applies an editorial pass to the shared prose
+so the final version reads naturally, then replaces the closing summary with
+final-specific sections.
 
 Run with:
 
@@ -44,45 +45,130 @@ TITLE = """# MotorWatch — Final Project Notebook
 
 **Learner:** Rajeesh Vengilatt
 **Project:** MotorWatch — predictive maintenance on engine sensor data
-**Scope:** data registration → exploratory analysis → data preparation →
-model building with experimentation tracking → Streamlit deployment →
-automated GitHub Actions workflow → final test evaluation.
+**Scope:** registration → EDA → preparation → model building and tracking →
+Streamlit deployment → GitHub Actions → final test results.
 
-This notebook is the executed evidence for the final report. Sections 0–4
-reproduce the pipeline from the registered dataset: validation, stratified
-splits, three tuned tree ensembles, MLflow tracking and a saved model. Sections
-5–7 demonstrate the two parts the final rubric adds — the Streamlit predictor
-and the end-to-end workflow — and read the frozen test results that were scored
-once in `reports/engine_final_metrics.json`. **The test split is not re-scored
-here**, so the one-look rule holds.
+This notebook is the executed evidence behind the final report. Sections 0–4
+take the registered dataset all the way to a saved, tuned model with an MLflow
+record. Sections 5–7 cover the two final-only pieces — the Streamlit predictor
+and the end-to-end workflow — and then read the frozen results from
+`reports/engine_final_metrics.json`. The test split is **not** re-scored here, so
+the one-look rule still holds.
 
 **Dataset:** `engine_data.csv`, supplied with the capstone problem statement.
-19,535 readings, six engine sensors and a binary `Engine Condition`
+19,535 readings, six engine sensors and a binary `Engine Condition` field
 (0 = healthy, 1 = faulty).
 
 **Repository:** https://github.com/michiganapp/motorwatch
 **Application:** https://motorwatch-4nfu79jnnwa3jtzdn8uv3h.streamlit.app
 
-**Running elsewhere:** the notebook is self-locating. On Google Colab the first
-code cell clones the public repository and installs the one extra package
-(`mlflow`), so *Runtime → Run all* reproduces every output below.
+**Running elsewhere:** the notebook finds its own repository. On Google Colab
+the first code cell clones the public repo and installs `mlflow`, so
+*Runtime → Run all* reproduces every output below.
 """
+
+
+# An editorial pass over the shared interim prose. These replace whole markdown
+# cells, matched on their first line, so the interim builder stays untouched.
+HUMANIZED = {
+    "## 1. Data registration": """## 1. Data registration
+
+The dataset lives in one place, `data/engine_data.csv`.
+`scripts/register_engine_data.py` opens it, checks that all seven expected
+columns are present, validates dtypes, the binary target, documented sensor
+ranges and a plausible faulty rate, then prints a schema and summary. The same
+summary is written to `reports/engine_data_registration.json` so later steps can
+compare against it.
+""",
+    "### 1.1 Reading the registration output": """### 1.1 Reading the registration output
+
+The file has **19,535 rows and 7 columns**, with **0 missing values and 0
+duplicates**. The target splits **12,317 faulty (63.05%)** against **7,218
+healthy (36.95%)**. That balance matters immediately: a rule that always answers
+"faulty" is right 63.05% of the time, so accuracy cannot be the headline metric.
+
+The numeric summary shows why medians matter. RPM spans 61–2,239 with a mean of
+791.26 and a right skew of 0.93; fuel pressure reaches 21.14 bar against a
+median of 6.20. Pressure minima print as 0.00 at two decimals but sit just below
+0.01 bar — **none are exact zeros**, so no missing-sensor sentinel is hiding in
+the data.
+
+`registration["range_violations"]` flags one coolant reading of 195.53 °C. A
+pressurised cooling system boils near 120–130 °C, so this is a sensor or unit
+fault: one row in 19,535 (<0.01%), inside the 0.1% tolerance. It stays in the
+registered file with a flag and is removed in Section 3. There is also no
+timestamp and no engine identifier, so the data supports detection but not a
+lead-time claim.
+""",
+    "## 2. Exploratory data analysis": """## 2. Exploratory data analysis
+
+Univariate views describe each sensor on its own; bivariate views compare
+sensors with the condition flag; multivariate views use a correlation matrix and
+a standardised sensor profile per class. Every figure is generated from the
+registered CSV and saved to `reports/figures/`.
+""",
+    "### 2.4 Insights and business implications": """### 2.4 Insights and business implications
+
+1. **Faulty readings dominate (63%).** Accuracy is a weak headline: a model that
+   always predicts faulty already scores 63%. Ranking quality and the
+   precision–recall trade-off say more.
+2. **Engine speed is the strongest single signal.** Fault rate falls from 88% in
+   the lowest RPM decile to 43% in the highest, and RPM has the largest
+   correlation with condition (−0.27).
+3. **Pressures add a second, weaker signal.** Faulty engines run at slightly
+   higher fuel pressure (6.90 versus 6.24) and lubricating-oil pressure (3.35
+   versus 3.22 bar). The effect is small but consistent.
+4. **Temperatures are almost flat.** Median oil and coolant temperatures differ
+   by less than 1 °C between classes, so temperature alone cannot separate
+   healthy from faulty engines.
+5. **The signal is genuinely weak.** The six sensors explain only part of the
+   label, which sets a realistic ceiling on model performance. That is a finding
+   for the business, not a modelling failure: better detection needs more
+   sensors or a service history.
+6. **No time dimension.** Readings are unordered, so this is a detection model
+   and the notebook makes no lead-time claim.
+""",
+    "## 3. Data preparation": """## 3. Data preparation
+
+`scripts/prepare_engine_data.py` loads the registered CSV from `data/`, removes
+one physically implausible coolant reading, derives four ratio features, and
+splits the cleaned frame with a stratified 70/15/15 design (seed 42). The three
+CSVs and a manifest of per-split SHA-256 hashes go to
+`data/processed/engine/`. In CI those files travel to the model job as the
+`motorwatch-engine-splits` artifact.
+""",
+    "## 4. Model building with experimentation tracking": """## 4. Model building with experimentation tracking
+
+The train and validation splits are reloaded from disk. Three approved tree
+ensembles — Random Forest, Gradient Boosting and HistGradientBoosting — are
+tuned with a stratified 3-fold grid search scored by ROC-AUC, eight candidates
+per family. The best configuration in each family is refitted, scored on
+validation, and logged to MLflow with its parameters and metrics. The overall
+winner is saved with joblib. Validation is the evaluation for this part; the
+frozen test split is not touched here.
+""",
+    "### 4.3 Save the best model": """### 4.3 Save the best model
+
+The tuned estimator is saved to `models/engine_best.joblib` so the pipeline can
+commit it. The saved artefact is the full numeric pipeline; the Streamlit app
+applies the same feature engineering before calling `predict_proba`.
+""",
+}
 
 
 FINAL_SECTIONS = [
     ("markdown", """## 5. Model deployment (Streamlit)
 
-**Methodology.** The deployed predictor (`pages/1_Predict.py`) loads the model
-committed at `models/engine_best.joblib`, collects the same six sensor readings
-the dataset provides, stores them in a single-row `pandas.DataFrame`, applies
-the identical `add_engine_features` transformation used in training, and shows
-the predicted class, the probability and a plain-language recommendation.
-`requirements.txt` pins every dependency so Streamlit Community Cloud can rebuild
-the environment.
+The deployed predictor (`pages/1_Predict.py`) loads the model committed at
+`models/engine_best.joblib`, collects the same six readings the dataset
+provides, puts them in a single-row `pandas.DataFrame`, applies the identical
+`add_engine_features` transformation used in training, and returns the predicted
+class, probability and a plain-language recommendation. `requirements.txt` pins
+every dependency so Streamlit Community Cloud can rebuild the environment.
 
-The live app is at https://motorwatch-4nfu79jnnwa3jtzdn8uv3h.streamlit.app.
-This section reproduces the app's core inference path in the notebook, so the
-same logic can be inspected without opening the app.
+The live app is at https://motorwatch-4nfu79jnnwa3jtzdn8uv3h.streamlit.app. The
+cells below reproduce the app's core inference path, so the same logic can be
+checked without opening the app.
 """),
     ("code", """import joblib
 
@@ -129,25 +215,25 @@ print(
 print("Pinned dependencies:", len(requirements))
 display(pd.DataFrame({"requirement": requirements}))
 """),
-    ("markdown", """**Observation.** The notebook and the Streamlit app run the same inference
-path: load the repository model, build a one-row DataFrame from the six
-readings, engineer the four ratios, then compare `predict_proba` with the
-validation-chosen threshold of 0.43. At the default reading the model returns a
-fault probability above the threshold because the low RPM dominates the signal,
-which is consistent with the EDA. The probability is a ranking score, not a
-calibrated failure chance, so the app presents it as a prompt for inspection.
-The app is a decision aid, not an autonomous controller.
+    ("markdown", """**Observation.** The notebook and the app run the same path: load the
+repository model, build a one-row DataFrame from the six readings, engineer the
+four ratios, then compare `predict_proba` with the validation-chosen threshold
+of 0.43. At the default reading the model returns a fault probability above the
+threshold because the low RPM dominates the signal, which is what the EDA
+suggested. The probability is a ranking score, not a calibrated failure chance,
+so the app frames it as a prompt for inspection. The app is a decision aid, not
+an autonomous controller.
 """),
     ("markdown", """## 6. Automated workflow (GitHub Actions)
 
-**Methodology.** `.github/workflows/pipeline.yml` declares
-`permissions: contents: write` and runs the pipeline in order: install, validate
-the dataset, prepare the stratified splits, upload them as the
-`motorwatch-engine-splits` artifact, download that artifact in the model job,
-tune and log to MLflow, evaluate, upload the model/metrics/figures, and commit
-the updated artefacts back to `main` with `[skip ci]` so the workflow cannot
-trigger itself. A `concurrency` group and `git pull --rebase --autostash`
-prevent competing write-backs from blocking each other.
+`.github/workflows/pipeline.yml` sets `permissions: contents: write` and runs the
+pipeline in order: install, validate the dataset, prepare the stratified splits,
+upload them as the `motorwatch-engine-splits` artifact, download that artifact
+in the model job, tune and log to MLflow, evaluate, upload the
+model/metrics/figures, and commit the refreshed artefacts back to `main` with
+`[skip ci]` so the workflow cannot trigger itself. A `concurrency` group and
+`git pull --rebase --autostash` keep competing write-backs from blocking each
+other.
 """),
     ("code", """import yaml
 
@@ -179,20 +265,20 @@ print("Frozen test hash:", final["test_split_sha256"][:20] + "…")
 print("Manifest hash:  ", manifest["splits"]["test"]["sha256"][:20] + "…")
 print("Hashes match:", final["test_split_sha256"] == manifest["splits"]["test"]["sha256"])
 """),
-    ("markdown", """**Observation.** The workflow is the automation evidence for the rubric: every
-machine-learning step is a named YAML step, the splits cross the job boundary as
-an artifact rather than through the filesystem, and the write-back step commits
-the refreshed model, metrics and figures to `main`. The hash check above proves
-the test partition used for the final evaluation is the one recorded at
-preparation time.
+    ("markdown", """**Observation.** The workflow is the automation evidence for the rubric.
+Every machine-learning step appears as a named YAML step, the splits cross the
+job boundary as an artifact rather than through the filesystem, and the
+write-back step commits the refreshed model, metrics and figures to `main`. The
+hash check above shows that the test partition used for the final evaluation is
+the one recorded at preparation time.
 """),
     ("markdown", """## 7. Final test results (scored once)
 
-**Methodology.** `scripts/evaluate_engine_final.py` verified the recorded test
-hash, fitted isotonic calibration on validation only, chose the operating point
-on validation and scored the frozen test split **once**. Calibration and
-threshold fitting never touched the test split. The numbers below are read from
-`reports/engine_final_metrics.json`; this notebook does not re-score anything.
+`scripts/evaluate_engine_final.py` checked the recorded test hash, fitted
+isotonic calibration on validation only, chose the operating point on
+validation, and scored the frozen test split **once**. Neither calibration nor
+threshold fitting touched the test data. The numbers below are read from
+`reports/engine_final_metrics.json`; nothing is re-scored in this notebook.
 """),
     ("code", """raw = final["raw_model"]["metrics"]
 calibrated = final["calibrated_model"]
@@ -217,11 +303,11 @@ print("Faulty readings caught:", raw["confusion_matrix"]["tp"],
 On the frozen test split the raw model reaches **ROC-AUC 0.70**, **PR-AUC
 0.80**, **accuracy 0.66**, **precision 0.66**, **recall 0.94** and **F1 0.78**.
 It catches **1,745 of 1,848 faulty readings** but flags **901 of 1,083 healthy
-ones**. That is the intended operating point: a recall-first triage queue with
-human review, not an autonomous shut-off. Isotonic calibration leaves the Brier
-score at **0.21** (0.2073 versus 0.2068 raw) against a 0.23 prevalence baseline,
-so the simpler raw model is reported. Validation and test scores agree to within
-about 0.01, which is the main evidence that the split did not leak.
+ones**. That is the operating point we wanted: a recall-first triage queue with
+human review, not an autonomous shut-off. Isotonic calibration leaves Brier at
+**0.21** (0.2073 versus 0.2068 raw) against a 0.23 prevalence baseline, so the
+simpler raw model is reported. Validation and test scores agree to about 0.01,
+which is the main evidence that the split did not leak.
 """),
     ("markdown", """## 8. Summary, limitations and submission evidence
 
@@ -246,9 +332,9 @@ business use is a prioritised inspection queue, not a verdict.
 
 **Limitations.** The six sensors carry limited information about the condition
 label, so ranking quality plateaus near ROC-AUC 0.70 and probabilities are
-poorly calibrated. The dataset has no time dimension and no engine identifier,
-so this is a detection model, not a failure-prediction model with lead time.
-The test split was scored once and must not be re-used for further tuning.
+poorly calibrated. There is no time dimension and no engine identifier, so this
+is a detection model, not a failure-prediction model with lead time. The test
+split was scored once and must not be reused for further tuning.
 
 **Next steps.** Collect service history and time-stamped readings to support a
 lead-time claim; add cost-sensitive threshold selection once inspection and
@@ -268,6 +354,15 @@ def cells() -> list[tuple[str, str]]:
 
     # Retitle and rescope the opening cell.
     result[0] = ("markdown", TITLE)
+
+    # Editorial pass over shared prose, matched on the first line.
+    for index, (kind, source) in enumerate(result):
+        if kind != "markdown":
+            continue
+        for prefix, replacement in HUMANIZED.items():
+            if source.startswith(prefix):
+                result[index] = ("markdown", replacement)
+                break
 
     # Replace the interim closing summary with the final sections.
     for index, (kind, source) in enumerate(result):
