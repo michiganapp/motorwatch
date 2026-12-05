@@ -89,7 +89,9 @@ Three rules were fixed before test evaluation: accuracy is not the headline metr
 
 ## 2. Data Registration and Governance
 
-**Methodology.** The canonical file `data/engine_data.csv` is validated by `scripts/register_engine_data.py`, which checks the seven columns, numeric sensors, binary target, plausible operating ranges and prevalence, then writes `reports/engine_data_registration.json`. Range breaches are tolerated for up to 0.1% of rows so isolated sensor faults are flagged, not silently accepted. One coolant reading of 195.53 °C is flagged: a pressurised cooling system boils near 120–130 °C, so this is a sensor or unit fault. It is removed in preparation. The label follows the problem statement (1 = faulty). No personal data is used.
+### Methodology
+
+The canonical file `data/engine_data.csv` is validated by `scripts/register_engine_data.py`, which checks the seven columns, numeric sensors, binary target, plausible operating ranges and prevalence, then writes `reports/engine_data_registration.json`. Range breaches are tolerated for up to 0.1% of rows so isolated sensor faults are flagged, not silently accepted. One coolant reading of 195.53 °C is flagged: a pressurised cooling system boils near 120–130 °C, so this is a sensor or unit fault. It is removed in preparation. The label follows the problem statement (1 = faulty). No personal data is used.
 
 **Table 2. Registration and split summary.**
 
@@ -109,7 +111,9 @@ The checks establish three things needed downstream. The schema and dtype checks
 
 ## 3. Exploratory Data Analysis
 
-**Methodology.** Univariate, bivariate and multivariate views answer different questions: how the label and each sensor are distributed; how far the classes differ on one sensor relative to its spread; and whether sensor combinations carry signal that single sensors miss. Figures are generated from the registered CSV at 200 dpi into `reports/figures/`; the flagged coolant row is excluded, leaving 19,534 readings.
+### Methodology
+
+Univariate, bivariate and multivariate views answer different questions: how the label and each sensor are distributed; how far the classes differ on one sensor relative to its spread; and whether sensor combinations carry signal that single sensors miss. Figures are generated from the registered CSV at 200 dpi into `reports/figures/`; the flagged coolant row is excluded, leaving 19,534 readings.
 
 ### 3.1 Data collection and background
 
@@ -196,7 +200,9 @@ The gradient halves fault risk from the slowest to the fastest decile, with one 
 
 ## 4. Data Preparation
 
-**Methodology.** `scripts/prepare_engine_data.py` loads the CSV directly from the repository's `data/` folder, removes the single implausible coolant reading, checks for duplicates (none), derives four ratio features and writes a stratified 70/15/15 split with a SHA-256 hash per split into `data/processed/engine/` plus `split_manifest.json`. A leakage guard rejects a non-finite design matrix or the target in the feature list. CI passes the split directory between jobs as the `motorwatch-engine-splits` artifact.
+### Methodology
+
+`scripts/prepare_engine_data.py` loads the CSV directly from the repository's `data/` folder, removes the single implausible coolant reading, checks for duplicates (none), derives four ratio features and writes a stratified 70/15/15 split with a SHA-256 hash per split into `data/processed/engine/` plus `split_manifest.json`. A leakage guard rejects a non-finite design matrix or the target in the feature list. CI passes the split directory between jobs as the `motorwatch-engine-splits` artifact.
 
 **Table 6. Persisted splits.**
 
@@ -221,7 +227,9 @@ The ratios were specified from mechanical reasoning before modelling. Their negl
 
 ## 5. Model Building with Experimentation Tracking
 
-**Methodology.** Three approved ensembles were tuned with explicit grids (eight candidates each, 24 in total) and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation; the overall winner was saved with joblib. The `model` job downloads the splits from the `motorwatch-engine-splits` artifact before tuning. All candidate parameters, their CV scores and the three grid definitions were logged to MLflow under `motorwatch-detection`, with the current run ID recorded in `reports/engine_metrics.json`.
+### Methodology
+
+Three approved ensembles were tuned with explicit grids (eight candidates each, 24 in total) and stratified 3-fold cross-validation on the training split, selecting by ROC-AUC. The best configuration per family was refitted and scored once on validation; the overall winner was saved with joblib. The `model` job downloads the splits from the `motorwatch-engine-splits` artifact before tuning. All candidate parameters, their CV scores and the three grid definitions were logged to MLflow under `motorwatch-detection`, with the current run ID recorded in `reports/engine_metrics.json`.
 
 **Table 8. Tuning results (3-fold CV on train; validation scored once).**
 
@@ -249,7 +257,9 @@ A shallow depth of 2 and a low learning rate indicate that the model extracts mo
 
 ## 6. Model Deployment
 
-**Methodology.** The Streamlit predictor (`pages/1_Predict.py`) loads the committed model by a repository-relative path, collects six numeric sensor inputs into a single-row `pandas.DataFrame`, applies the same `add_engine_features` transformation used in training, and shows the predicted class, probability and a plain-language recommendation. `requirements.txt` pins every dependency, and `app.py` links to the predictor while retaining the operations console as secondary evidence.
+### Methodology
+
+The Streamlit predictor (`pages/1_Predict.py`) loads the committed model by a repository-relative path, collects six numeric sensor inputs into a single-row `pandas.DataFrame`, applies the same `add_engine_features` transformation used in training, and shows the predicted class, probability and a plain-language recommendation. `requirements.txt` pins every dependency, and `app.py` links to the predictor while retaining the operations console as secondary evidence.
 
 **Streamlit Community Cloud is the deployment target required by the rubric.** GitHub Codespaces is only a development/viva environment: its forwarded URL is temporary and access-controlled, so it cannot satisfy the "link + screenshot" criterion. Hugging Face is not used. The deployed URL is on the cover; the live check in `docs/evidence/03_streamlit_prediction.png` shows a sample reading classified **Faulty** at p = 0.64 against the 0.43 threshold, matching the model's validation behaviour.
 
@@ -268,7 +278,9 @@ The app is a reviewer-facing demonstration, not a production control surface: it
 
 ## 7. Automated GitHub Actions Workflow
 
-**Methodology.** `.github/workflows/pipeline.yml` declares `permissions: contents: write` and runs each ML step in order. The splits are handed to the model job as an artifact, and updated artefacts are committed back to main with `[skip ci]` to avoid a loop. A `concurrency` group and `git pull --rebase --autostash` prevent competing commits from blocking the write-back.
+### Methodology
+
+`.github/workflows/pipeline.yml` declares `permissions: contents: write` and runs each ML step in order. The splits are handed to the model job as an artifact, and updated artefacts are committed back to main with `[skip ci]` to avoid a loop. A `concurrency` group and `git pull --rebase --autostash` prevent competing commits from blocking the write-back.
 
 **Table 11. Workflow steps.**
 
@@ -285,7 +297,9 @@ The workflow makes the pipeline reproducible on a fresh clone: the model job nev
 
 ## 8. Output Evaluation and Results
 
-**Methodology.** `scripts/evaluate_engine_final.py` verified the recorded test hash, fitted isotonic calibration on validation only, chose the operating point on validation and scored the test split **once**. Calibration and threshold fitting never touched the test split.
+### Methodology
+
+`scripts/evaluate_engine_final.py` verified the recorded test hash, fitted isotonic calibration on validation only, chose the operating point on validation and scored the test split **once**. Calibration and threshold fitting never touched the test split.
 
 **Table 12. Final test results (n = 2,931; 1,848 faulty).**
 
@@ -391,7 +405,7 @@ Future work, in priority order: (1) collect service history, engine identifiers 
 .venv/bin/python scripts/tune_engine_models.py
 .venv/bin/python scripts/evaluate_engine_final.py   # run ONCE
 .venv/bin/python scripts/build_final_figures.py
-.venv/bin/python scripts/build_interim_notebook.py
+.venv/bin/python scripts/build_final_notebook.py   # final notebook + HTML
 .venv/bin/python scripts/build_report_pdf.py --source docs/FINAL_REPORT_CONCISE.md --pdf docs/Rajeesh_Vengilatt_MotorWatch_FinalReport.pdf
 .venv/bin/python scripts/build_report_docx.py --source docs/FINAL_REPORT_CONCISE.md --docx docs/Rajeesh_Vengilatt_MotorWatch_FinalReport.docx
 .venv/bin/streamlit run app.py
