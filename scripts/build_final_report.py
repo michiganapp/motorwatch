@@ -1,0 +1,157 @@
+"""Build the final report DOCX and PDF in the hand-edited interim layout.
+
+The interim report was finished by hand in Word: a navy title band in the
+header, a "Page X of Y" footer, tighter margins, and smaller screenshots.
+Rather than approximating that look, this script uses the hand-edited interim
+DOCX (stored as ``assets/report_reference_final.docx``) as the pandoc reference
+document, renames the header/footer to the final title, and scales the final
+report figures to the interim screenshot widths. The PDF is then rendered from
+the DOCX so both artefacts share one layout.
+
+Usage:
+    .venv/bin/python scripts/build_final_report.py
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import subprocess
+import tempfile
+from pathlib import Path
+
+from docx import Document
+from docx.oxml import OxmlElement
+from docx.shared import Cm
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "docs" / "FINAL_REPORT_CONCISE.md"
+REFERENCE = ROOT / "assets" / "report_reference_final.docx"
+DOCX = ROOT / "docs" / "Rajeesh_Vengilatt_MotorWatch_FinalReport.docx"
+PDF = ROOT / "docs" / "Rajeesh_Vengilatt_MotorWatch_FinalReport.pdf"
+
+# Figure widths in inches, taken from the hand-edited interim DOCX. The final
+# report has three extra figures; they use the nearest interim size.
+IMAGE_WIDTHS = [
+    2.74,  # Figure 1  class balance
+    5.69,  # Figure 2  sensor readings by condition
+    3.00,  # Figure 3  correlation matrix
+    3.12,  # Figure 4  model comparison
+    3.00,  # Figure 5  test confusion matrix
+    4.45,  # Figure 6  validation versus test
+    3.32,  # Figure 7  permutation importance
+    3.00,  # Figure 8  ROC curve
+    3.00,  # Figure 9  calibration curve
+    4.45,  # Figure 10 standardised profile
+    3.53,  # Figure 11 folder structure
+    3.82,  # Figure 12 Actions run
+    4.20,  # Figure 13 Streamlit screenshot
+]
+
+
+def _docx_builder():
+    """Load the shared markdown-preparation helper."""
+    spec = importlib.util.spec_from_file_location(
+        "build_report_docx", ROOT / "scripts" / "build_report_docx.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def build_docx(source: Path, destination: Path, reference: Path) -> Path:
+    builder = _docx_builder()
+    with tempfile.NamedTemporaryFile(
+        "w", suffix=".md", dir=ROOT, delete=False, encoding="utf-8"
+    ) as handle:
+        prepared = Path(handle.name)
+    try:
+        builder._prepare_markdown(source, prepared)
+        subprocess.run(
+            [
+                "pandoc",
+                str(prepared),
+                "--from",
+                "markdown+pipe_tables+fenced_code_blocks+raw_attribute",
+                "--to",
+                "docx",
+                f"--reference-doc={reference}",
+                f"--resource-path={ROOT}",
+                "-o",
+                str(destination),
+            ],
+            check=True,
+            cwd=ROOT,
+        )
+    finally:
+        prepared.unlink(missing_ok=True)
+
+    document = Document(str(destination))
+    document.core_properties.title = "MotorWatch — Final Project Report"
+    document.core_properties.author = "Rajeesh Vengilatt"
+    document.core_properties.subject = "MotorWatch capstone project report"
+    document.core_properties.comments = "Generated from the report markdown source."
+
+    for index, shape in enumerate(document.inline_shapes):
+        width = IMAGE_WIDTHS[index] if index < len(IMAGE_WIDTHS) else IMAGE_WIDTHS[-1]
+        aspect = shape.height / shape.width if shape.width else 1
+        shape.width = Cm(width * 2.54)
+        shape.height = Cm(width * 2.54 * aspect)
+
+    # Keep table rows intact and repeat the header row when a table spans pages.
+    for table in document.tables:
+        for index, row in enumerate(table.rows):
+            properties = row._tr.get_or_add_trPr()
+            properties.append(OxmlElement("w:cantSplit"))
+            if index == 0:
+                properties.append(OxmlElement("w:tblHeader"))
+
+    document.save(str(destination))
+    return destination
+
+
+def build_pdf(docx: Path, pdf: Path) -> Path:
+    with tempfile.TemporaryDirectory() as profile:
+        subprocess.run(
+            [
+                "soffice",
+                f"-env:UserInstallation=file://{profile}",
+                "--headless",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                str(pdf.parent),
+                str(docx),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    produced = pdf.parent / f"{docx.stem}.pdf"
+    if produced != pdf:
+        produced.replace(pdf)
+    return pdf
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", default=str(SOURCE))
+    parser.add_argument("--docx", default=str(DOCX))
+    parser.add_argument("--pdf", default=str(PDF))
+    parser.add_argument("--reference", default=str(REFERENCE))
+    args = parser.parse_args()
+
+    docx = build_docx(
+        Path(args.source).resolve(),
+        Path(args.docx).resolve(),
+        Path(args.reference).resolve(),
+    )
+    pdf = build_pdf(docx, Path(args.pdf).resolve())
+    print(f"DOCX: {docx} ({docx.stat().st_size / 1024:.0f} KB)")
+    print(f"PDF : {pdf} ({pdf.stat().st_size / 1024:.0f} KB)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

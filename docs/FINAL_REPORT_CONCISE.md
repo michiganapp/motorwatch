@@ -408,8 +408,7 @@ Future work, in priority order: (1) collect service history, engine identifiers 
 .venv/bin/python scripts/evaluate_engine_final.py   # run ONCE
 .venv/bin/python scripts/build_final_figures.py
 .venv/bin/python scripts/build_final_notebook.py   # final notebook + HTML
-.venv/bin/python scripts/build_report_pdf.py --source docs/FINAL_REPORT_CONCISE.md --pdf docs/Rajeesh_Vengilatt_MotorWatch_FinalReport.pdf
-.venv/bin/python scripts/build_report_docx.py --source docs/FINAL_REPORT_CONCISE.md --docx docs/Rajeesh_Vengilatt_MotorWatch_FinalReport.docx
+.venv/bin/python scripts/build_final_report.py     # final DOCX + PDF (interim layout)
 .venv/bin/streamlit run app.py
 .venv/bin/pytest -q && .venv/bin/ruff check .
 ```
