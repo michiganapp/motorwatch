@@ -33,19 +33,19 @@ PDF = ROOT / "docs" / "Rajeesh_Vengilatt_MotorWatch_FinalReport.pdf"
 # Figure widths in inches, taken from the hand-edited interim DOCX. The final
 # report has three extra figures; they use the nearest interim size.
 IMAGE_WIDTHS = [
-    2.74,  # Figure 1  class balance
-    5.69,  # Figure 2  sensor readings by condition
-    3.00,  # Figure 3  correlation matrix
-    3.12,  # Figure 4  model comparison
-    3.00,  # Figure 5  test confusion matrix
-    4.45,  # Figure 6  validation versus test
-    3.32,  # Figure 7  permutation importance
-    3.00,  # Figure 8  ROC curve
-    3.00,  # Figure 9  calibration curve
-    4.45,  # Figure 10 standardised profile
-    3.53,  # Figure 11 folder structure
-    3.82,  # Figure 12 Actions run
-    4.20,  # Figure 13 Streamlit screenshot
+    6.40,  # Figure 1  class balance
+    7.20,  # Figure 2  sensor readings by condition
+    7.00,  # Figure 3  correlation matrix
+    7.00,  # Figure 4  model comparison
+    6.80,  # Figure 5  test confusion matrix
+    7.00,  # Figure 6  validation versus test
+    7.00,  # Figure 7  permutation importance
+    7.00,  # Figure 8  ROC curve
+    7.00,  # Figure 9  calibration curve
+    7.00,  # Figure 10 standardised profile
+    5.40,  # Figure 11 folder structure
+    5.60,  # Figure 12 Actions run
+    5.80,  # Figure 13 Streamlit screenshot
 ]
 
 

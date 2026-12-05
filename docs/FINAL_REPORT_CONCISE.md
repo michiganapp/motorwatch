@@ -362,7 +362,7 @@ The model leans on the same features EDA identified, which makes its behaviour e
 | Repository link and folder screenshot | `michiganapp/motorwatch`; `docs/evidence/01_github_folder_structure.png` |
 | Successful `pipeline.yml` run screenshot | Green ML Pipeline run; `docs/evidence/02_workflow_success.png` |
 | Community Cloud link and app screenshot | URL on cover; `docs/evidence/03_streamlit_prediction.png` |
-| Final PDF and executed notebook HTML | Built; 25-page PDF, 24 executed code cells |
+| Final PDF and executed notebook HTML | Built; 24-page PDF, 24 executed code cells |
 
 ## 9. Actionable insights and recommendations
 
