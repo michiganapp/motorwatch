@@ -73,7 +73,7 @@ Lead time and remaining-useful-life claims are out of scope. The data has no tim
 | Section | Contents | Rubric area |
 |---|---|---|
 | §2 | Registration checks, split summary, governance | Data registration (2) |
-| §3 | Univariate → bivariate → multivariate → decile analysis | EDA (3) |
+| §3 | Univariate → bivariate → multivariate → decile → signal strength | EDA (3) |
 | §4 | Cleaning, ratios, stratified splits, leakage guard | Data preparation (4) |
 | §5 | Tuning, comparison, tracking | Model building (6) |
 | §6 | Streamlit predictor and deployment evidence | Model deployment (12) |
@@ -108,6 +108,10 @@ The canonical file at `data/engine_data.csv` is checked by `scripts/register_eng
 | Test hash | `ebacbffe3932cde0…` |
 
 These checks matter downstream for three reasons. The schema and dtype checks guarantee that the 10-column model matrix can be built without coercion. Zero missing values and zero duplicates mean no imputation or de-duplication decision can leak across splits. The class counts make the 63.05% baseline explicit, and that baseline decides which metrics are worth reporting. The split hash is the audit anchor: `scripts/evaluate_engine_final.py` refuses to score a test set whose hash differs from the manifest, so a changed split cannot quietly produce results that look comparable.
+
+**Provenance.** The data lineage is identical to the one registered in the interim report: the same canonical `data/engine_data.csv` supplied with the brief, the same registration script and checks, the same stratified 70/15/15 split persisted with SHA-256 hashes and published as a CI artifact. The interim report deliberately froze the test split and recorded the principle that the test set is scored once, in the final report; that commitment is honoured in §8, behind the hash gate above. No step of the final pipeline re-samples, re-splits or re-weights the data, so the frozen test metrics are directly comparable with the validation numbers in §5.
+
+**Governance.** Three controls carry the governance story beyond the registration checks themselves. The 0.1% tolerance rule lets a genuine sensor fault be flagged rather than silently accepted, while a systematic unit or parsing error would still fail the check. The split hashes make the one-look rule enforceable rather than a promise. And the splits travel between CI jobs as a published artifact, so every run of the pipeline consumes the same persisted data rather than re-deriving it. One risk is accepted and documented rather than mitigated: labels follow the problem statement (1 = faulty), but no data dictionary was supplied, so an inverted or partial label definition could not be detected from the data alone. The business narrative in §9 is consistent with the stated mapping — low RPM and rising fuel pressure mark faulty units — but that consistency is an assumption, not a verified fact.
 
 **Evidence.** The repository folder structure required by the first rubric area appears in Appendix F, Figure 13.
 
@@ -205,6 +209,14 @@ The gradient roughly halves fault risk between the slowest and fastest deciles. 
 3. **Temperature is not diagnostic.** Class medians differ by at most 0.60 °C.
 4. **The sensors are nearly independent.** The largest inter-sensor correlation is 0.07, which caps ROC-AUC near 0.70.
 5. **There is no time dimension.** Without timestamps, no lead time, degradation trend or per-engine baseline can be estimated.
+
+### 3.7 Signal strength: how much separation the data can support
+
+The tables above quantify separation in raw units. Two derived measures put all six sensors on one comparable scale: the ROC-AUC of each sensor read alone against the label, and the faulty-versus-healthy mean difference in units of the sensor's overall standard deviation. Both were computed on the 19,534 registered readings used for EDA.
+
+The two orderings agree exactly. Engine rpm leads on both measures (AUC 0.669; 0.56 SD), followed by fuel pressure (0.580; 0.24 SD) and lub oil temp (0.569; 0.19 SD); the remaining three sensors sit between 0.508 and 0.538, barely above chance. A single-sensor reading of rpm alone therefore captures most of the separation the final model achieves on the frozen test split (ROC-AUC 0.699, §8): the other five sensors and the four engineered ratios together add roughly 0.03.
+
+This is the multivariate story in one sentence. Because the sensors are nearly independent of each other (largest pairwise correlation 0.07) and nearly independent of the label, there is no composite signature to exploit, and the achievable ceiling is set by the data rather than by the model family. It also explains why the engineered ratios carry no linear signal — a ratio of two nearly independent variables is still nearly independent of the label — and why the tuned models in §5 confirm no material gain from them. The practical consequence for the business is in §9: the predictor should rank risk, not adjudicate it.
 
 ## 4. Data Preparation
 
