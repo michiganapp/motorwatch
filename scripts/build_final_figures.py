@@ -36,7 +36,7 @@ def main() -> int:
     ConfusionMatrixDisplay(
         confusion_matrix=np.array(matrix), display_labels=["Healthy", "Faulty"]
     ).plot(cmap="Blues", colorbar=False, ax=ax, values_format=",d")
-    ax.set_title("Figure 12 — Test confusion matrix (calibrated)")
+    ax.set_title("Test confusion matrix (calibrated)")
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "engine_12_test_confusion.png", dpi=200)
     plt.close(fig)
@@ -51,7 +51,7 @@ def main() -> int:
     ax.set_xticks(list(pos), keys, rotation=20)
     ax.set_ylim(0, 1)
     ax.set_ylabel("Score")
-    ax.set_title("Figure 13 — Validation versus test metrics")
+    ax.set_title("Validation versus test metrics")
     ax.legend()
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "engine_13_validation_test.png", dpi=200)

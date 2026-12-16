@@ -51,7 +51,7 @@ def run_engine_eda(frame: pd.DataFrame) -> dict:
             fontsize=9,
         )
     ax.set_ylabel("Readings")
-    ax.set_title("Figure 1 — Engine condition balance")
+    ax.set_title("Engine condition balance")
     ax.set_ylim(0, counts.max() * 1.18)
     figures.append(_save(fig, "engine_01_class_balance.png"))
 
@@ -73,7 +73,7 @@ def run_engine_eda(frame: pd.DataFrame) -> dict:
         ax.set_title(column, fontsize=10)
         ax.set_xlabel("")
     axes[-1].axis("off")
-    fig.suptitle("Figure 2 — Sensor distributions by engine condition", fontsize=13)
+    fig.suptitle("Sensor distributions by engine condition", fontsize=13)
     figures.append(_save(fig, "engine_02_sensor_distributions.png"))
 
     fig, axes = plt.subplots(2, 3, figsize=(14, 7))
@@ -93,7 +93,7 @@ def run_engine_eda(frame: pd.DataFrame) -> dict:
         ax.set_xlabel("")
         ax.set_title(column, fontsize=10)
     axes[-1].axis("off")
-    fig.suptitle("Figure 3 — Sensor readings by engine condition", fontsize=13)
+    fig.suptitle("Sensor readings by engine condition", fontsize=13)
     figures.append(_save(fig, "engine_03_sensor_by_condition.png"))
 
     corr = frame[SENSORS + [TARGET]].corr(numeric_only=True)
@@ -108,7 +108,7 @@ def run_engine_eda(frame: pd.DataFrame) -> dict:
         cbar_kws={"shrink": 0.75},
         ax=ax,
     )
-    ax.set_title("Figure 4 — Correlation matrix of sensors and condition")
+    ax.set_title("Correlation matrix of sensors and condition")
     figures.append(_save(fig, "engine_04_correlation_heatmap.png"))
 
     z = (frame[SENSORS] - frame[SENSORS].mean()) / frame[SENSORS].std()
@@ -125,7 +125,7 @@ def run_engine_eda(frame: pd.DataFrame) -> dict:
         cbar_kws={"label": "mean z-score vs fleet", "shrink": 0.8},
         ax=ax,
     )
-    ax.set_title("Figure 5 — Standardised sensor profile by condition")
+    ax.set_title("Standardised sensor profile by condition")
     ax.set_xlabel("")
     ax.set_ylabel("")
     figures.append(_save(fig, "engine_05_condition_profile.png"))

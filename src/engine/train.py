@@ -142,7 +142,7 @@ def _figures(
     ax.set_xticks(positions, comparison["Model"], rotation=8)
     ax.set_ylim(0.5, 0.85)
     ax.set_ylabel("ROC-AUC")
-    ax.set_title("Figure 6 — Tuned model comparison")
+    ax.set_title("Tuned model comparison")
     ax.legend(loc="lower right")
     figures.append(_save(fig, "engine_06_model_comparison.png"))
 
@@ -152,7 +152,7 @@ def _figures(
     ax.plot([0, 1], [0, 1], linestyle="--", color="grey", label="Chance")
     ax.set_xlabel("False-positive rate")
     ax.set_ylabel("True-positive rate")
-    ax.set_title("Figure 7 — ROC curve (validation)")
+    ax.set_title("ROC curve (validation)")
     ax.legend(loc="lower right")
     figures.append(_save(fig, "engine_07_roc_curve.png"))
 
@@ -162,7 +162,7 @@ def _figures(
     ax.axhline(y_val.mean(), linestyle="--", color="grey", label=f"Prevalence = {y_val.mean():.3f}")
     ax.set_xlabel("Recall")
     ax.set_ylabel("Precision")
-    ax.set_title("Figure 8 — Precision–recall curve (validation)")
+    ax.set_title("Precision–recall curve (validation)")
     ax.legend(loc="lower left")
     figures.append(_save(fig, "engine_08_pr_curve.png"))
 
@@ -171,7 +171,7 @@ def _figures(
     ConfusionMatrixDisplay.from_predictions(
         y_val, predicted, display_labels=["Healthy", "Faulty"], cmap="Blues", colorbar=False, ax=ax
     )
-    ax.set_title(f"Figure 9 — Confusion matrix at {threshold:.2f}")
+    ax.set_title(f"Confusion matrix at {threshold:.2f}")
     figures.append(_save(fig, "engine_09_confusion.png"))
 
     fraction, mean_predicted = calibration_curve(y_val, prob, n_bins=10, strategy="quantile")
@@ -180,7 +180,7 @@ def _figures(
     ax.plot(mean_predicted, fraction, marker="o", color="#ef4444", label="Model")
     ax.set_xlabel("Mean predicted probability")
     ax.set_ylabel("Observed faulty rate")
-    ax.set_title("Figure 10 — Calibration (validation)")
+    ax.set_title("Calibration (validation)")
     ax.legend(loc="upper left")
     figures.append(_save(fig, "engine_10_calibration.png"))
 
@@ -192,7 +192,7 @@ def _figures(
     fig, ax = plt.subplots(figsize=(7, 4.8))
     ax.barh(np.array(FEATURES)[order], importance.importances_mean[order], color="#10b981")
     ax.set_xlabel("Mean ROC-AUC drop when permuted")
-    ax.set_title("Figure 11 — Permutation importance (validation)")
+    ax.set_title("Permutation importance (validation)")
     figures.append(_save(fig, "engine_11_importance.png"))
 
     return figures

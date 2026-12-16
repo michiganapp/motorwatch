@@ -127,7 +127,7 @@ The registered file has 19,535 rows, 7 columns and 63.05% faulty readings (Table
 
 ### 3.3 Univariate analysis
 
-![Figure 1 — Engine condition balance](reports/figures/engine_01_class_balance.png)
+![](reports/figures/engine_01_class_balance.png)
 
 **Figure 1.** Class balance: 12,317 faulty (63.05%) versus 7,218 healthy (36.95%).
 
@@ -135,9 +135,9 @@ The majority-class problem is visible before any model is trained. A constant "f
 
 ### 3.4 Bivariate analysis
 
-![Figure 2 — Sensor readings by condition](reports/figures/engine_03_sensor_by_condition.png)
+![](reports/figures/engine_03_sensor_by_condition.png)
 
-**Figure 2.** Sensor distributions by condition: a visible RPM shift, weak pressure shifts, and near-identical temperatures.
+**Figure 2.** Sensor readings by condition: a visible RPM shift, weak pressure shifts, and near-identical temperatures.
 
 **Table 3. Sensor means and medians by class.**
 
@@ -154,7 +154,7 @@ RPM is the only sensor that moves by about half a standard deviation (148.68 rpm
 
 ### 3.5 Multivariate analysis
 
-![Figure 3 — Sensor correlation matrix](reports/figures/engine_04_correlation_heatmap.png)
+![](reports/figures/engine_04_correlation_heatmap.png)
 
 **Figure 3.** Correlation structure: sensors are almost independent of each other and of the label.
 
@@ -241,7 +241,7 @@ Three approved ensembles were tuned over explicit grids of eight candidates each
 | HistGradientBoosting | 8 | 0.70 | 0.70 | 0.68 |
 | Random Forest | 8 | 0.69 | 0.69 | 0.71 |
 
-![Figure 4 — Tuned model comparison](reports/figures/engine_06_model_comparison.png)
+![](reports/figures/engine_06_model_comparison.png)
 
 **Figure 4.** The three families are within 0.01 ROC-AUC on both cross-validation and validation.
 
@@ -338,19 +338,19 @@ The intervals tell the practical story. Recall is reliably high (0.93–0.95), w
 
 Raising the threshold to 0.70 lifts precision to 0.80 but catches fewer than half the failures. Lowering it to 0.30 catches all of them and flags nearly every reading. F1 is flat between 0.30 and 0.50, so the selected point is a recall-first choice about inspection cost, not a metric optimum.
 
-![Figure 5 — Test confusion matrix](reports/figures/engine_12_test_confusion.png)
+![](reports/figures/engine_12_test_confusion.png)
 
 **Figure 5.** Test confusion matrix: TN 182, FP 901, FN 103, TP 1,745.
 
 The matrix makes the cost concrete: 103 failures are missed and 901 healthy readings are sent for inspection. At this point the false alarms dominate in volume, while the 103 misses dominate in consequence. That is why §9 keeps human review in the loop.
 
-![Figure 6 — Validation versus test](reports/figures/engine_13_validation_test.png)
+![](reports/figures/engine_13_validation_test.png)
 
 **Figure 6.** Validation and test metrics are close, so there is no split-specific result to explain.
 
 Validation and test ROC-AUC both round to 0.70, and the metric bars in Figure 6 move by at most 0.01. The validation-based decisions therefore carried over to the frozen split, and no post-hoc explanation of a test dip is needed.
 
-![Figure 7 — Permutation importance](reports/figures/engine_11_importance.png)
+![](reports/figures/engine_11_importance.png)
 
 **Figure 7.** Permutation importance: RPM dominates, fuel pressure and the oil-pressure ratio follow, temperatures contribute little.
 
@@ -454,15 +454,15 @@ The complete candidate records, MLflow parameters and test record are in the rep
 
 The fold spread is 0.01 or less for every family. The table supports §5's conclusion that model choice within these three families is not statistically decisive, and it is reproduced from the machine record rather than re-typed from memory.
 
-![Figure 8 — Validation ROC curve](reports/figures/engine_07_roc_curve.png)
+![](reports/figures/engine_07_roc_curve.png)
 
 **Figure 8.** Validation ROC curve supporting §5 and §8: ROC-AUC 0.70 with a curve close to the diagonal.
 
-![Figure 9 — Validation calibration curve](reports/figures/engine_10_calibration.png)
+![](reports/figures/engine_10_calibration.png)
 
 **Figure 9.** Validation calibration curve supporting §8: the raw scores track the base rate closely, which is why isotonic calibration was tested and then rejected.
 
-![Figure 10 — Standardised condition profile](reports/figures/engine_05_condition_profile.png)
+![](reports/figures/engine_05_condition_profile.png)
 
 **Figure 10.** Standardised sensor profile by condition supporting §3.4: RPM is the only channel with a visible separation; temperature bands overlap.
 
@@ -525,14 +525,14 @@ These sources informed the method choices. No text, code or figure was copied fr
 | Calibration check | Isotonic Brier 0.21 vs raw 0.21 on test | Calibration did not help; raw scores are reported |
 | Test scoring count | 1 | No threshold or model was changed after looking at test results |
 
-![Figure 11 — Repository folder structure](docs/evidence/01_github_folder_structure.png)
+![](docs/evidence/01_github_folder_structure.png)
 
 **Figure 11.** GitHub repository folder structure — evidence for rubric area 1 (data registration): `data/`, `scripts/`, `src/`, `models/`, `reports/`, `notebooks/` and `.github/workflows/` are present.
 
-![Figure 12 — Successful workflow run](docs/evidence/02_workflow_success.png)
+![](docs/evidence/02_workflow_success.png)
 
 **Figure 12.** Green CI/ML Pipeline run for the retraining and commit-back workflow.
 
-![Figure 13 — Streamlit prediction](docs/evidence/03_streamlit_prediction.png)
+![](docs/evidence/03_streamlit_prediction.png)
 
 **Figure 13.** Streamlit Community Cloud app screenshot: a live prediction showing the class, probability and recommendation.
