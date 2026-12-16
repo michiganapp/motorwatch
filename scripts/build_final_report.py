@@ -30,27 +30,28 @@ REFERENCE = ROOT / "assets" / "report_reference_final.docx"
 DOCX = ROOT / "docs" / "Rajeesh_Vengilatt_MotorWatch_FinalReport.docx"
 PDF = ROOT / "docs" / "Rajeesh_Vengilatt_MotorWatch_FinalReport.pdf"
 
-# Figure widths in inches, taken from the hand-edited interim DOCX. The final
-# report adds two figures the interim did not have (sensor distributions, PR
-# curve); they reuse the nearest interim size.
+# Figure widths in inches. The content column is 7.46 in (A4, 0.4 in margins);
+# widths are kept below that so figures never bleed into the margins. Large
+# engine plots are held near 5.6-6.0 in so the report stays compact and the
+# learner can trim the page count in Word without the figures dominating.
 IMAGE_WIDTHS = [
-    6.40,  # Figure 1  class balance
-    7.20,  # Figure 2  sensor distributions by condition
-    7.20,  # Figure 3  sensor readings by condition
-    7.00,  # Figure 4  correlation matrix
-    7.00,  # Figure 5  model comparison
-    6.80,  # Figure 6  test confusion matrix
-    7.00,  # Figure 7  validation versus test
-    7.00,  # Figure 8  permutation importance
-    7.00,  # Figure 9  ROC curve
-    7.00,  # Figure 10 PR curve
-    7.00,  # Figure 11 calibration curve
-    7.00,  # Figure 12 standardised profile
-    5.20,  # Figure 13 folder structure
-    4.90,  # Figure 14 Actions run
-    5.80,  # Figure 15 Streamlit screenshot
-    4.60,  # Figure 16 MLflow run list
-    6.20,  # Figure 17 Actions artifacts
+    5.60,  # Figure 1  class balance
+    6.20,  # Figure 2  sensor distributions by condition
+    6.20,  # Figure 3  sensor readings by condition
+    6.00,  # Figure 4  correlation matrix
+    6.00,  # Figure 5  model comparison
+    5.80,  # Figure 6  test confusion matrix
+    6.00,  # Figure 7  validation versus test
+    6.00,  # Figure 8  permutation importance
+    5.80,  # Figure 9  ROC curve
+    5.80,  # Figure 10 PR curve
+    5.80,  # Figure 11 calibration curve
+    6.00,  # Figure 12 standardised profile
+    4.80,  # Figure 13 folder structure
+    4.50,  # Figure 14 Actions run
+    5.20,  # Figure 15 Streamlit screenshot
+    4.30,  # Figure 16 MLflow run list
+    5.60,  # Figure 17 Actions artifacts
 ]
 
 
