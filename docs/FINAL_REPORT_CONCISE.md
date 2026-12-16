@@ -109,7 +109,7 @@ The canonical file at `data/engine_data.csv` is checked by `scripts/register_eng
 
 These checks matter downstream for three reasons. The schema and dtype checks guarantee that the 10-column model matrix can be built without coercion. Zero missing values and zero duplicates mean no imputation or de-duplication decision can leak across splits. The class counts make the 63.05% baseline explicit, and that baseline decides which metrics are worth reporting. The split hash is the audit anchor: `scripts/evaluate_engine_final.py` refuses to score a test set whose hash differs from the manifest, so a changed split cannot quietly produce results that look comparable.
 
-**Evidence.** The repository folder structure required by the first rubric area appears in Appendix F, Figure 11.
+**Evidence.** The repository folder structure required by the first rubric area appears in Appendix F, Figure 13.
 
 ## 3. Exploratory Data Analysis
 
@@ -133,11 +133,17 @@ The registered file has 19,535 rows, 7 columns and 63.05% faulty readings (Table
 
 The majority-class problem is visible before any model is trained. A constant "faulty" answer scores 63.05% accuracy, so accuracy by itself says nothing about value. The no-skill line for precision–recall is therefore 0.63, not 0.50.
 
+![](reports/figures/engine_02_sensor_distributions.png)
+
+**Figure 2.** Sensor distributions by condition: healthy (green) and faulty (red) histograms overlap heavily everywhere. The RPM panel shows the clearest displacement, with the faulty mass shifted to lower rpm; the lub oil temp panel is bimodal and the faulty mass concentrates in the low-temperature mode; fuel pressure carries the longest right tail (maximum 21.14 bar).
+
+The histograms confirm what Table 3 quantifies. Temperature and coolant pressure share one distribution across the two classes, while RPM and fuel pressure separate weakly, with the faulty mass shifted to lower RPM and higher pressure. The right-skewed tails are the reason tree-based models were preferred over linear ones: a linear model must fight the skew, whereas axis-parallel splits are invariant to any monotone transform of the inputs. No rescaling or transformation was applied — the six sensors enter the models in raw units plus four ratios, and the tuning grids in §5 confirm that shallow trees extract what signal exists.
+
 ### 3.4 Bivariate analysis
 
 ![](reports/figures/engine_03_sensor_by_condition.png)
 
-**Figure 2.** Sensor readings by condition: a visible RPM shift, weak pressure shifts, and near-identical temperatures.
+**Figure 3.** Sensor readings by condition: a visible RPM shift, weak pressure shifts, and near-identical temperatures.
 
 **Table 3. Sensor means and medians by class.**
 
@@ -156,7 +162,7 @@ RPM is the only sensor that moves by about half a standard deviation (148.68 rpm
 
 ![](reports/figures/engine_04_correlation_heatmap.png)
 
-**Figure 3.** Correlation structure: sensors are almost independent of each other and of the label.
+**Figure 4.** Correlation structure: sensors are almost independent of each other and of the label.
 
 **Table 4. Correlation with the condition label.**
 
@@ -243,7 +249,7 @@ Three approved ensembles were tuned over explicit grids of eight candidates each
 
 ![](reports/figures/engine_06_model_comparison.png)
 
-**Figure 4.** The three families are within 0.01 ROC-AUC on both cross-validation and validation.
+**Figure 5.** The three families are within 0.01 ROC-AUC on both cross-validation and validation.
 
 A 0.01 spread is inside the noise of a 2,930-row validation set, so the choice between families is weak evidence. Gradient Boosting and HistGradientBoosting tie on ROC-AUC but differ by 0.09 on F1, which shows how much F1 depends on the threshold: ROC-AUC measures ordering, whereas F1 depends on where the cut is made. Cross-validation and validation agree to two decimals, the strongest sign that the small grids did not overfit.
 
@@ -255,7 +261,7 @@ A 0.01 spread is inside the noise of a 2,930-row validation set, so the choice b
 | Features / validation threshold | 6 sensors + 4 ratios / 0.43 |
 | Saved artefact / tracking record | `models/engine_best.joblib` / `reports/engine_metrics.json` |
 
-Depth 2 with a low learning rate tells us the model gains most of its lift from simple, additive effects. That matches the EDA, where RPM dominates and interactions are weak.
+Depth 2 with a low learning rate tells us the model gains most of its lift from simple, additive effects. That matches the EDA, where RPM dominates and interactions are weak. The MLflow experiment record is shown in Appendix F, Figure 16: 38 logged runs, including every tuning candidate, with their status and timestamps.
 
 ## 6. Model Deployment
 
@@ -263,7 +269,7 @@ Depth 2 with a low learning rate tells us the model gains most of its lift from 
 
 The Streamlit predictor in `pages/1_Predict.py` loads the committed model through a repository-relative path, collects the six sensor values into a single-row `pandas.DataFrame`, applies the same `add_engine_features` transformation used in training, and shows the predicted class, probability and a plain-language recommendation. The request path is six numeric inputs → one-row DataFrame → engineered ratios → model probability → threshold comparison → class and recommendation. `requirements.txt` pins every dependency, and `app.py` links to the predictor while keeping the operations console as secondary evidence.
 
-The rubric requires Streamlit Community Cloud, and that is where the app runs. GitHub Codespaces is only a development and viva environment: its forwarded URL is temporary and access-controlled, so it cannot satisfy the link-plus-screenshot criterion. Hugging Face is not used. The deployed URL is on the cover, and the live check in Appendix F, Figure 13 (`docs/evidence/03_streamlit_prediction.png`) shows a sample reading classified **Faulty** at p = 0.64 against the 0.43 threshold, consistent with the model's validation behaviour.
+The rubric requires Streamlit Community Cloud, and that is where the app runs. GitHub Codespaces is only a development and viva environment: its forwarded URL is temporary and access-controlled, so it cannot satisfy the link-plus-screenshot criterion. Hugging Face is not used. The deployed URL is on the cover, and the live check in Appendix F, Figure 15 (`docs/evidence/03_streamlit_prediction.png`) shows a sample reading classified **Faulty** at p = 0.64 against the 0.43 threshold, consistent with the model's validation behaviour.
 
 **Table 10. Deployment checklist.**
 
@@ -274,9 +280,10 @@ The rubric requires Streamlit Community Cloud, and that is where the app runs. G
 | Same feature pipeline as training | Implemented (`add_engine_features`) |
 | Probability and recommendation shown | Implemented |
 | `requirements.txt` committed | Yes, pinned versions |
+| Live threshold slider | Implemented (default 0.4262, loaded from `engine_metrics.json`) |
 | Community Cloud URL and screenshot | Deployed; URL on cover, screenshot in `docs/evidence/` |
 
-The app is a reviewer-facing demonstration, not a control surface. It takes instantaneous readings and returns a triage recommendation; it has no service history, timestamps or engine identifiers, so it cannot estimate lead time. A threshold control is planned so reviewers can see the cost trade-off in Table 14 instead of a single fixed decision.
+The app is a reviewer-facing demonstration, not a control surface. It takes instantaneous readings and returns a triage recommendation; it has no service history, timestamps or engine identifiers, so it cannot estimate lead time. The predictor page carries a live threshold slider (default 0.4262, loaded from `engine_metrics.json` at startup), so reviewers can move the operating point themselves and watch the cost trade-off in Table 14 rather than accepting a single fixed decision.
 
 ## 7. Automated GitHub Actions Workflow
 
@@ -296,7 +303,7 @@ The app is a reviewer-facing demonstration, not a control surface. It takes inst
 | 6 | `model`: upload model and metrics | artifact `motorwatch-engine-model` |
 | 7 | `model`: commit back | `git add models/...` → `git commit -m "... [skip ci]"` → `git push` |
 
-The workflow makes the pipeline reproducible from a fresh clone: the model job never relies on files left behind by a local run. Only the model bundle and `models/engine_build_info.json` are committed; metrics are uploaded as an artifact, and generated reports and notebook exports are gitignored and rebuilt by their own scripts. The green run is in Appendix F, Figure 12, and the separate CI job checks the split hand-off.
+The workflow makes the pipeline reproducible from a fresh clone: the model job never relies on files left behind by a local run. Only the model bundle and `models/engine_build_info.json` are committed; metrics are uploaded as an artifact, and generated reports and notebook exports are gitignored and rebuilt by their own scripts. The green run is in Appendix F, Figure 14; the artifact table in Figure 17 names both uploads with their sizes and SHA-256 digests, and the separate CI job checks the split hand-off.
 
 ## 8. Output Evaluation and Results
 
@@ -340,19 +347,19 @@ Raising the threshold to 0.70 lifts precision to 0.80 but catches fewer than hal
 
 ![](reports/figures/engine_12_test_confusion.png)
 
-**Figure 5.** Test confusion matrix: TN 182, FP 901, FN 103, TP 1,745.
+**Figure 6.** Test confusion matrix: TN 182, FP 901, FN 103, TP 1,745.
 
 The matrix makes the cost concrete: 103 failures are missed and 901 healthy readings are sent for inspection. At this point the false alarms dominate in volume, while the 103 misses dominate in consequence. That is why §9 keeps human review in the loop.
 
 ![](reports/figures/engine_13_validation_test.png)
 
-**Figure 6.** Validation and test metrics are close, so there is no split-specific result to explain.
+**Figure 7.** Validation and test metrics are close, so there is no split-specific result to explain.
 
-Validation and test ROC-AUC both round to 0.70, and the metric bars in Figure 6 move by at most 0.01. The validation-based decisions therefore carried over to the frozen split, and no post-hoc explanation of a test dip is needed.
+Validation and test ROC-AUC both round to 0.70, and the metric bars in Figure 7 move by at most 0.01. The validation-based decisions therefore carried over to the frozen split, and no post-hoc explanation of a test dip is needed.
 
 ![](reports/figures/engine_11_importance.png)
 
-**Figure 7.** Permutation importance: RPM dominates, fuel pressure and the oil-pressure ratio follow, temperatures contribute little.
+**Figure 8.** Permutation importance: RPM dominates, fuel pressure and the oil-pressure ratio follow, temperatures contribute little.
 
 The model leans on the same features EDA identified, which makes its behaviour explainable to a maintenance team and consistent with Table 4. Evidence tiers: Tier 1 is real engine data (reported here); Tier 2 is the earlier simulator, not submitted; Tier 3 is run-to-failure data, which was not collected.
 
@@ -363,7 +370,7 @@ The model leans on the same features EDA identified, which makes its behaviour e
 | Repository link and folder screenshot | `michiganapp/motorwatch`; `docs/evidence/01_github_folder_structure.png` |
 | Successful `pipeline.yml` run screenshot | Green ML Pipeline run; `docs/evidence/02_workflow_success.png` |
 | Community Cloud link and app screenshot | URL on cover; `docs/evidence/03_streamlit_prediction.png` |
-| Final PDF and executed notebook HTML | Built; 24-page PDF, 25 executed code cells |
+| Final PDF and executed notebook HTML | Built; PDF plus HTML, 25 executed code cells, no empty outputs |
 
 ## 9. Actionable insights and recommendations
 
@@ -378,7 +385,7 @@ The model leans on the same features EDA identified, which makes its behaviour e
 | 5 | **Keep a human in the loop** | ROC-AUC 0.70, Brier 0.21 vs 0.23 baseline | Prevents ranking scores being read as failure likelihoods |
 | 6 | **Collect better evidence before more tuning** | Three families within 0.01 ROC-AUC; max inter-sensor r = 0.07 | Service history and time-ordered data raise the ceiling |
 
-The first four recommendations are operational; the last two are strategic. The model's value is in ordering a work queue: it reliably puts faulty readings near the top but cannot certify the healthy ones. With 901 false positives in 2,931 readings, any deployment should confirm a technician can actually work the queue before trusting it, and a threshold control in the app would let each site see that volume for itself. The strategic point follows from the evidence: all three families land within 0.01 ROC-AUC and the sensors are nearly independent, so more tuning of the same six instantaneous readings is unlikely to help as much as new data.
+The first four recommendations are operational; the last two are strategic. The model's value is in ordering a work queue: it reliably puts faulty readings near the top but cannot certify the healthy ones. With 901 false positives in 2,931 readings, any deployment should confirm a technician can actually work the queue before trusting it, and the app's live threshold slider lets each site see that volume for itself at whatever precision it can afford. The strategic point follows from the evidence: all three families land within 0.01 ROC-AUC and the sensors are nearly independent, so more tuning of the same six instantaneous readings is unlikely to help as much as new data.
 
 ## 10. Limitations and ethics
 
@@ -395,7 +402,7 @@ No personal data is used. The app is a decision aid and must not stop equipment 
 
 MotorWatch now has a complete, reproducible pipeline on the official data: validated registration, EDA that identifies both the usable signal and its limits, leakage-safe splits, tuned and tracked models, one frozen test evaluation, a Streamlit predictor, and an end-to-end Actions workflow that commits artefacts back to main. The honest conclusion is a modest ranking signal — test ROC-AUC 0.70 and recall 0.94 at precision 0.66 — not a deployable high-precision alarm.
 
-Future work, in priority order: (1) collect service history, engine identifiers and time-ordered sensor readings so degradation can be modelled; (2) validate the threshold against real inspection and breakdown costs at a site; (3) add a threshold control and a calibration diagnostic to the predictor; (4) test the workflow on a second dataset before treating ROC-AUC 0.70 as a ceiling. These steps attack the information limit directly. More tuning of the same six sensors has already been shown to add little.
+Future work, in priority order: (1) collect service history, engine identifiers and time-ordered sensor readings so degradation can be modelled; (2) validate the threshold against real inspection and breakdown costs at a site — the predictor's threshold slider already exposes the trade-off live, so this is a costing exercise, not a feature request; (3) add a calibration diagnostic to the predictor so the score's meaning is visible at the point of use; (4) test the workflow on a second dataset before treating ROC-AUC 0.70 as a ceiling. These steps attack the information limit directly. More tuning of the same six sensors has already been shown to add little.
 
 <div class="page-break"></div>
 
@@ -454,21 +461,56 @@ The complete candidate records, MLflow parameters and test record are in the rep
 
 The fold spread is 0.01 or less for every family. The table supports §5's conclusion that model choice within these three families is not statistically decisive, and it is reproduced from the machine record rather than re-typed from memory.
 
+**Table 18. Complete 24-candidate tuning log, as recorded in MLflow run `d566fe87…` (3-fold CV ROC-AUC on the training split, four decimals as logged).**
+
+| Family | Candidate | Hyperparameters | CV ROC-AUC |
+|---|---|---|---|
+| Random Forest | c0 | depth —, leaf 1, 200 trees | 0.6834 |
+| Random Forest | c1 | depth —, leaf 1, 400 trees | 0.6845 |
+| Random Forest | c2 | depth —, leaf 2, 200 trees | 0.6878 |
+| Random Forest | c3 | depth —, leaf 2, 400 trees | 0.6891 |
+| Random Forest | c4 | depth 12, leaf 1, 200 trees | 0.6938 |
+| Random Forest | c5 | depth 12, leaf 1, 400 trees | **0.6948** |
+| Random Forest | c6 | depth 12, leaf 2, 200 trees | 0.6941 |
+| Random Forest | c7 | depth 12, leaf 2, 400 trees | 0.6947 |
+| Gradient Boosting | c0 | lr 0.03, depth 2, 150 trees | 0.7004 |
+| Gradient Boosting | c1 | lr 0.03, depth 2, 300 trees | **0.7021** |
+| Gradient Boosting | c2 | lr 0.03, depth 3, 150 trees | 0.7013 |
+| Gradient Boosting | c3 | lr 0.03, depth 3, 300 trees | 0.7005 |
+| Gradient Boosting | c4 | lr 0.08, depth 2, 150 trees | 0.7016 |
+| Gradient Boosting | c5 | lr 0.08, depth 2, 300 trees | 0.7006 |
+| Gradient Boosting | c6 | lr 0.08, depth 3, 150 trees | 0.7000 |
+| Gradient Boosting | c7 | lr 0.08, depth 3, 300 trees | 0.6958 |
+| HistGradientBoosting | c0 | lr 0.03, 200 iters, 15 leaves | **0.7001** |
+| HistGradientBoosting | c1 | lr 0.03, 200 iters, 31 leaves | 0.6955 |
+| HistGradientBoosting | c2 | lr 0.03, 400 iters, 15 leaves | 0.6960 |
+| HistGradientBoosting | c3 | lr 0.03, 400 iters, 31 leaves | 0.6895 |
+| HistGradientBoosting | c4 | lr 0.08, 200 iters, 15 leaves | 0.6921 |
+| HistGradientBoosting | c5 | lr 0.08, 200 iters, 31 leaves | 0.6822 |
+| HistGradientBoosting | c6 | lr 0.08, 400 iters, 15 leaves | 0.6824 |
+| HistGradientBoosting | c7 | lr 0.08, 400 iters, 31 leaves | 0.6722 |
+
+The log is worth reading as a whole. Random Forest improves on every axis that limits capacity: capping depth at 12 lifts all four depth-12 rows above every unlimited row (0.6938–0.6948 against 0.6834–0.6891), so the unconstrained forest was overfitting the training folds. Gradient Boosting is the flattest family — its eight candidates span only 0.0064 ROC-AUC — and its best point (c1: learning rate 0.03, depth 2, 300 trees) is the lowest-capacity corner of the grid, matching Table 8. HistGradientBoosting shows the same preference in reverse order: its best candidate is the smallest capacity setting (0.7001) and its worst is the largest (0.6722), a 0.0279 spread that runs exactly opposite to what a strong-signal dataset would produce. Read together, the three families say the same thing the EDA says: the usable signal is weak, additive and mostly in RPM, and capacity beyond shallow trees buys nothing.
+
 ![](reports/figures/engine_07_roc_curve.png)
 
-**Figure 8.** Validation ROC curve supporting §5 and §8: ROC-AUC 0.70 with a curve close to the diagonal.
+**Figure 9.** Validation ROC curve supporting §5 and §8: ROC-AUC 0.70 with a curve close to the diagonal.
+
+![](reports/figures/engine_08_pr_curve.png)
+
+**Figure 10.** Validation precision–recall curve: AP 0.80 against the 0.63 prevalence no-skill line. Precision stays above 0.85 until recall reaches about 0.25 and never falls to the prevalence line until the last few percent of recall, which is the shape §8 relies on when it reports PR-AUC 0.80 as the headline ranking score.
 
 ![](reports/figures/engine_10_calibration.png)
 
-**Figure 9.** Validation calibration curve supporting §8: the raw scores track the base rate closely, which is why isotonic calibration was tested and then rejected.
+**Figure 11.** Validation calibration curve supporting §8: the raw scores track the base rate closely, which is why isotonic calibration was tested and then rejected.
 
 ![](reports/figures/engine_05_condition_profile.png)
 
-**Figure 10.** Standardised sensor profile by condition supporting §3.4: RPM is the only channel with a visible separation; temperature bands overlap.
+**Figure 12.** Standardised sensor profile by condition supporting §3.4: RPM is the only channel with a visible separation; temperature bands overlap.
 
 ## Appendix D — Data dictionary and model card
 
-**Table 18. Data dictionary (`engine_data.csv`).**
+**Table 19. Data dictionary (`engine_data.csv`).**
 
 | Field | Type | Range after cleaning | Meaning |
 |---|---|---|---|
@@ -480,7 +522,7 @@ The fold spread is 0.01 or less for every family. The table supports §5's concl
 | Coolant temp | float | 61.67–118.37 °C | Coolant temperature |
 | Engine Condition | binary | 0 / 1 | 0 healthy, 1 faulty |
 
-**Table 19. Model card.**
+**Table 20. Model card.**
 
 | Item | Value |
 |---|---|
@@ -512,7 +554,7 @@ These sources informed the method choices. No text, code or figure was copied fr
 
 ## Appendix F — Additional checks, error analysis and submission evidence
 
-**Table 20. Checks performed beyond the main-body results.**
+**Table 21. Checks performed beyond the main-body results.**
 
 | Check | Result | Interpretation |
 |---|---|---|
@@ -527,12 +569,20 @@ These sources informed the method choices. No text, code or figure was copied fr
 
 ![](docs/evidence/01_github_folder_structure.png)
 
-**Figure 11.** GitHub repository tree — evidence for rubric area 1 (data registration): the workflow, `data/`, `docs/`, `models/`, `pages/`, `scripts/` and `src/` folders are all present on `main`.
+**Figure 13.** GitHub repository tree — evidence for rubric area 1 (data registration): the workflow, `data/`, `docs/`, `models/`, `pages/`, `scripts/` and `src/` folders are all present on `main`.
 
 ![](docs/evidence/02_workflow_success.png)
 
-**Figure 12.** Green CI/ML Pipeline run for the retraining and commit-back workflow.
+**Figure 14.** Green CI/ML Pipeline run for the retraining and commit-back workflow.
 
 ![](docs/evidence/03_streamlit_prediction.png)
 
-**Figure 13.** Streamlit Community Cloud app screenshot: a live prediction showing the class, probability and recommendation.
+**Figure 15.** Streamlit Community Cloud app screenshot: a live prediction showing the class, probability and recommendation.
+
+![](docs/evidence/04_mlflow_run.png)
+
+**Figure 16.** MLflow experiment `motorwatch-detection`: 38 logged runs, covering every tuning candidate plus the interim notebook and later pipeline runs, each with its status and creation time.
+
+![](docs/evidence/05_actions_artifacts.png)
+
+**Figure 17.** Artifacts uploaded by the pipeline: the split bundle (`motorwatch-engine-splits`, 581 KB) and the model plus metrics (`motorwatch-engine-model`, 55.1 KB), each with a SHA-256 digest.

@@ -31,21 +31,26 @@ DOCX = ROOT / "docs" / "Rajeesh_Vengilatt_MotorWatch_FinalReport.docx"
 PDF = ROOT / "docs" / "Rajeesh_Vengilatt_MotorWatch_FinalReport.pdf"
 
 # Figure widths in inches, taken from the hand-edited interim DOCX. The final
-# report has three extra figures; they use the nearest interim size.
+# report adds two figures the interim did not have (sensor distributions, PR
+# curve); they reuse the nearest interim size.
 IMAGE_WIDTHS = [
     6.40,  # Figure 1  class balance
-    7.20,  # Figure 2  sensor readings by condition
-    7.00,  # Figure 3  correlation matrix
-    7.00,  # Figure 4  model comparison
-    6.80,  # Figure 5  test confusion matrix
-    7.00,  # Figure 6  validation versus test
-    7.00,  # Figure 7  permutation importance
-    7.00,  # Figure 8  ROC curve
-    7.00,  # Figure 9  calibration curve
-    7.00,  # Figure 10 standardised profile
-    5.20,  # Figure 11 folder structure
-    4.90,  # Figure 12 Actions run
-    5.80,  # Figure 13 Streamlit screenshot
+    7.20,  # Figure 2  sensor distributions by condition
+    7.20,  # Figure 3  sensor readings by condition
+    7.00,  # Figure 4  correlation matrix
+    7.00,  # Figure 5  model comparison
+    6.80,  # Figure 6  test confusion matrix
+    7.00,  # Figure 7  validation versus test
+    7.00,  # Figure 8  permutation importance
+    7.00,  # Figure 9  ROC curve
+    7.00,  # Figure 10 PR curve
+    7.00,  # Figure 11 calibration curve
+    7.00,  # Figure 12 standardised profile
+    5.20,  # Figure 13 folder structure
+    4.90,  # Figure 14 Actions run
+    5.80,  # Figure 15 Streamlit screenshot
+    4.60,  # Figure 16 MLflow run list
+    6.20,  # Figure 17 Actions artifacts
 ]
 
 
