@@ -114,15 +114,13 @@ def build_docx(source: Path, destination: Path, reference: Path) -> Path:
             widths = [Cm(1.0), Cm(5.0), Cm(12.9)]
             table.autofit = False
             table.allow_autofit = False
-            for column, width in zip(table.columns, widths):
+            for column, width in zip(table.columns, widths, strict=False):
                 column.width = width
             for row in table.rows:
-                for cell, width in zip(row.cells, widths):
+                for cell, width in zip(row.cells, widths, strict=False):
                     cell.width = width
 
     # Keep a table caption with the table that follows it.
-    from docx.text.paragraph import Paragraph
-
     for paragraph in document.paragraphs:
         if paragraph.text.strip().startswith("Table "):
             following = paragraph._p.getnext()
