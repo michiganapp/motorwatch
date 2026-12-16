@@ -527,7 +527,7 @@ These sources informed the method choices. No text, code or figure was copied fr
 
 ![](docs/evidence/01_github_folder_structure.png)
 
-**Figure 11.** GitHub repository folder structure — evidence for rubric area 1 (data registration): `data/`, `scripts/`, `src/`, `models/`, `reports/`, `notebooks/` and `.github/workflows/` are present.
+**Figure 11.** GitHub repository tree — evidence for rubric area 1 (data registration): the workflow, `data/`, `docs/`, `models/`, `pages/`, `scripts/` and `src/` folders are all present on `main`.
 
 ![](docs/evidence/02_workflow_success.png)
 

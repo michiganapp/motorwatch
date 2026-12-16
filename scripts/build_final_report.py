@@ -43,8 +43,8 @@ IMAGE_WIDTHS = [
     7.00,  # Figure 8  ROC curve
     7.00,  # Figure 9  calibration curve
     7.00,  # Figure 10 standardised profile
-    5.40,  # Figure 11 folder structure
-    5.60,  # Figure 12 Actions run
+    5.20,  # Figure 11 folder structure
+    4.90,  # Figure 12 Actions run
     5.80,  # Figure 13 Streamlit screenshot
 ]
 
@@ -120,8 +120,11 @@ def build_docx(source: Path, destination: Path, reference: Path) -> Path:
                 for cell, width in zip(row.cells, widths, strict=False):
                     cell.width = width
 
-    # Keep a table caption with the table that follows it.
+    # Keep a figure image with its caption, and a table caption with the
+    # table that follows it.
     for paragraph in document.paragraphs:
+        if paragraph._p.findall(".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}drawing"):
+            paragraph.paragraph_format.keep_with_next = True
         if paragraph.text.strip().startswith("Table "):
             following = paragraph._p.getnext()
             if following is not None and following.tag.endswith("}tbl"):
