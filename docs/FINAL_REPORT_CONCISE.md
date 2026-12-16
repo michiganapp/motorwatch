@@ -93,7 +93,7 @@ Three rules were fixed before the test set was touched. Accuracy would not be th
 
 ### Methodology
 
-The canonical file at `data/engine_data.csv` is checked by `scripts/register_engine_data.py`. The script confirms the seven columns, numeric sensor types, the binary target, plausible operating ranges and a believable faulty rate, then writes `reports/engine_data_registration.json`. It tolerates range breaches in up to 0.1% of rows, which lets a genuine sensor fault be flagged rather than silently accepted. One coolant reading of 195.53 °C trips that check: a pressurised cooling system boils near 120–130 °C, so the value is a sensor or unit fault and is removed during preparation. Labels follow the problem statement (1 = faulty), and no personal data is involved.
+The canonical file at `data/engine_data.csv` is checked by `scripts/register_engine_data.py`. The script confirms the seven columns, numeric sensor types, the binary target, plausible operating ranges and a believable faulty rate, then prints a schema and summary and writes `reports/engine_data_registration.json`. It tolerates range breaches in up to 0.1% of rows, which lets a genuine sensor fault be flagged rather than silently accepted. One coolant reading of 195.53 °C trips that check: a pressurised cooling system boils near 120–130 °C, so the value is a sensor or unit fault and is removed during preparation. Labels follow the problem statement (1 = faulty), and no personal data is involved.
 
 **Table 2. Registration and split summary.**
 
@@ -231,7 +231,7 @@ The ratios were specified from mechanical reasoning before any modelling. Their 
 
 ### Methodology
 
-Three approved ensembles were tuned over explicit grids of eight candidates each, 24 in total, with stratified 3-fold cross-validation on the training split and ROC-AUC as the selection score. The best configuration in each family was refitted and scored once on validation, and the overall winner was saved with joblib. Before tuning, the model job downloads the splits from the `motorwatch-engine-splits` artifact. Every candidate parameter set, its CV scores and all three grid definitions were logged to MLflow under `motorwatch-detection`; the current run ID is recorded in `reports/engine_metrics.json`.
+Three approved ensembles were tuned over explicit grids of eight candidates each, 24 in total, with stratified 3-fold cross-validation on the training split and ROC-AUC as the selection score. The best configuration in each family was refitted and scored once on validation, and the overall winner was saved with joblib. Before tuning, the model job downloads the splits from the `motorwatch-engine-splits` artifact. Every candidate parameter set, its CV scores and all three grid definitions were logged to MLflow under `motorwatch-detection`; the current run ID is recorded in `reports/engine_metrics.json`. The test split travels in the same artifact but is not evaluated here; it stays frozen until §8.
 
 **Table 8. Tuning results (3-fold CV on train; validation scored once).**
 
@@ -261,9 +261,9 @@ Depth 2 with a low learning rate tells us the model gains most of its lift from 
 
 ### Methodology
 
-The Streamlit predictor in `pages/1_Predict.py` loads the committed model through a repository-relative path, collects the six sensor values into a single-row `pandas.DataFrame`, applies the same `add_engine_features` transformation used in training, and shows the predicted class, probability and a plain-language recommendation. `requirements.txt` pins every dependency, and `app.py` links to the predictor while keeping the operations console as secondary evidence.
+The Streamlit predictor in `pages/1_Predict.py` loads the committed model through a repository-relative path, collects the six sensor values into a single-row `pandas.DataFrame`, applies the same `add_engine_features` transformation used in training, and shows the predicted class, probability and a plain-language recommendation. The request path is six numeric inputs → one-row DataFrame → engineered ratios → model probability → threshold comparison → class and recommendation. `requirements.txt` pins every dependency, and `app.py` links to the predictor while keeping the operations console as secondary evidence.
 
-The rubric requires Streamlit Community Cloud, and that is where the app runs. GitHub Codespaces is only a development and viva environment: its forwarded URL is temporary and access-controlled, so it cannot satisfy the link-plus-screenshot criterion. Hugging Face is not used. The deployed URL is on the cover, and the live check in `docs/evidence/03_streamlit_prediction.png` shows a sample reading classified **Faulty** at p = 0.64 against the 0.43 threshold, consistent with the model's validation behaviour.
+The rubric requires Streamlit Community Cloud, and that is where the app runs. GitHub Codespaces is only a development and viva environment: its forwarded URL is temporary and access-controlled, so it cannot satisfy the link-plus-screenshot criterion. Hugging Face is not used. The deployed URL is on the cover, and the live check in Appendix F, Figure 13 (`docs/evidence/03_streamlit_prediction.png`) shows a sample reading classified **Faulty** at p = 0.64 against the 0.43 threshold, consistent with the model's validation behaviour.
 
 **Table 10. Deployment checklist.**
 
@@ -282,20 +282,21 @@ The app is a reviewer-facing demonstration, not a control surface. It takes inst
 
 ### Methodology
 
-`.github/workflows/pipeline.yml` sets `permissions: contents: write` and runs each ML step in order. Splits pass to the model job as an artifact, and refreshed artefacts are committed back to main with `[skip ci]` so the workflow cannot trigger itself. A `concurrency` group and `git pull --rebase --autostash` stop competing commits from blocking the write-back.
+`.github/workflows/pipeline.yml` sets `permissions: contents: write` and runs the pipeline as two jobs. The `data` job installs, lints, tests, registers the dataset, runs EDA and prepares the stratified splits. The `model` job downloads those splits as the `motorwatch-engine-splits` artifact, tunes, tracks and evaluates the model, uploads the model and metrics, then commits the refreshed model bundle and build metadata back to `main` with `[skip ci]` so the workflow cannot trigger itself. It runs on every push to `main` and on `workflow_dispatch`. A `concurrency` group and `git pull --rebase --autostash` stop competing commits from blocking the write-back.
 
 **Table 11. Workflow steps.**
 
 | # | Step | Command / action |
 |---|---|---|
-| 1 | Checkout, Python 3.12, install | `actions/checkout@v4`, `setup-python@v5`, `pip install -r requirements.txt` |
-| 2 | Lint and test | `ruff check .`, `pytest -q` |
-| 3 | Register, EDA, prepare | `register_engine_data.py`, `engine_eda.py`, `prepare_engine_data.py` |
-| 4 | Publish / download splits | artifact `motorwatch-engine-splits` |
-| 5 | Tune, track, save | `tune_engine_models.py` (24 candidates logged to MLflow) |
-| 6 | Commit back | `git add` → `git commit -m "... [skip ci]"` → `git push` |
+| 1 | `data`: checkout, Python 3.12, install | `actions/checkout@v4`, `setup-python@v5`, `pip install -r requirements.txt` |
+| 2 | `data`: lint and test | `ruff check .`, `pytest -q` |
+| 3 | `data`: register, EDA, prepare | `register_engine_data.py`, `engine_eda.py`, `prepare_engine_data.py` |
+| 4 | `data`: publish splits / `model`: download | artifact `motorwatch-engine-splits` |
+| 5 | `model`: define, tune, track, evaluate | `tune_engine_models.py` (24 candidates logged to MLflow) |
+| 6 | `model`: upload model and metrics | artifact `motorwatch-engine-model` |
+| 7 | `model`: commit back | `git add models/...` → `git commit -m "... [skip ci]"` → `git push` |
 
-The workflow makes the pipeline reproducible from a fresh clone: the model job never relies on files left behind by a local run. Only the model bundle and `models/engine_build_info.json` are committed; generated reports and notebook exports are gitignored and rebuilt by their own scripts. The green run is in Appendix F, Figure 12, and the separate CI job checks the split hand-off.
+The workflow makes the pipeline reproducible from a fresh clone: the model job never relies on files left behind by a local run. Only the model bundle and `models/engine_build_info.json` are committed; metrics are uploaded as an artifact, and generated reports and notebook exports are gitignored and rebuilt by their own scripts. The green run is in Appendix F, Figure 12, and the separate CI job checks the split hand-off.
 
 ## 8. Output Evaluation and Results
 
@@ -362,7 +363,7 @@ The model leans on the same features EDA identified, which makes its behaviour e
 | Repository link and folder screenshot | `michiganapp/motorwatch`; `docs/evidence/01_github_folder_structure.png` |
 | Successful `pipeline.yml` run screenshot | Green ML Pipeline run; `docs/evidence/02_workflow_success.png` |
 | Community Cloud link and app screenshot | URL on cover; `docs/evidence/03_streamlit_prediction.png` |
-| Final PDF and executed notebook HTML | Built; 24-page PDF, 24 executed code cells |
+| Final PDF and executed notebook HTML | Built; 24-page PDF, 25 executed code cells |
 
 ## 9. Actionable insights and recommendations
 
@@ -439,7 +440,7 @@ Excerpt of `reports/engine_final_metrics.json` (rounded here; full precision ret
 }
 ```
 
-The complete candidate records, MLflow parameters and test record are in the repository; only a sample is printed here.
+The complete candidate records, MLflow parameters and test record are in the repository, and the evaluation code itself is printed in notebook §7.1; only a sample is printed here.
 
 ## Appendix C — Extended tables and additional plots
 

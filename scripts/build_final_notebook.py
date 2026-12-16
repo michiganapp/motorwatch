@@ -62,6 +62,9 @@ the one-look rule still holds.
 **Repository:** https://github.com/michiganapp/motorwatch
 **Application:** https://motorwatch-4nfu79jnnwa3jtzdn8uv3h.streamlit.app
 
+All figures below are generated from the registered CSV; no external images,
+datasets or pre-trained models are used.
+
 **Running elsewhere:** the notebook finds its own repository. On Google Colab
 the first code cell clones the public repo and installs `mlflow`, so
 *Runtime → Run all* reproduces every output below.
@@ -227,11 +230,13 @@ an autonomous controller.
     ("markdown", """## 6. Automated workflow (GitHub Actions)
 
 `.github/workflows/pipeline.yml` sets `permissions: contents: write` and runs the
-pipeline in order: install, validate the dataset, prepare the stratified splits,
-upload them as the `motorwatch-engine-splits` artifact, download that artifact
-in the model job, tune and log to MLflow, evaluate, upload the
-model/metrics/figures, and commit the refreshed artefacts back to `main` with
-`[skip ci]` so the workflow cannot trigger itself. A `concurrency` group and
+pipeline as two jobs. The `data` job installs, lints, tests, registers the
+dataset, runs EDA, prepares the stratified splits and publishes them as the
+`motorwatch-engine-splits` artifact. The `model` job downloads that artifact,
+tunes, tracks and evaluates the model, uploads the model and metrics, then
+commits the refreshed model bundle and build metadata back to `main` with
+`[skip ci]` so the workflow cannot trigger itself. It runs on every push to
+`main` and on `workflow_dispatch`. A `concurrency` group and
 `git pull --rebase --autostash` keep competing write-backs from blocking each
 other.
 """),
@@ -268,9 +273,10 @@ print("Hashes match:", final["test_split_sha256"] == manifest["splits"]["test"][
     ("markdown", """**Observation.** The workflow is the automation evidence for the rubric.
 Every machine-learning step appears as a named YAML step, the splits cross the
 job boundary as an artifact rather than through the filesystem, and the
-write-back step commits the refreshed model, metrics and figures to `main`. The
-hash check above shows that the test partition used for the final evaluation is
-the one recorded at preparation time.
+write-back step commits the refreshed model bundle and build metadata to
+`main`; the metrics travel as an artifact instead of a commit. The hash check
+above shows that the test partition used for the final evaluation is the one
+recorded at preparation time.
 """),
     ("markdown", """## 7. Final test results (scored once)
 
@@ -279,6 +285,17 @@ isotonic calibration on validation only, chose the operating point on
 validation, and scored the frozen test split **once**. Neither calibration nor
 threshold fitting touched the test data. The numbers below are read from
 `reports/engine_final_metrics.json`; nothing is re-scored in this notebook.
+"""),
+    ("markdown", """### 7.1 Evaluation code (read-only)
+
+The frozen split was scored once by `scripts/evaluate_engine_final.py`. The
+script is printed below for verification; this cell only reads and displays it,
+so the one-look rule is not broken.
+"""),
+    ("code", """from pathlib import Path
+
+eval_path = REPO_ROOT / "scripts" / "evaluate_engine_final.py"
+print(eval_path.read_text())
 """),
     ("code", """raw = final["raw_model"]["metrics"]
 calibrated = final["calibrated_model"]
@@ -298,7 +315,7 @@ print("Confusion matrix:", raw["confusion_matrix"])
 print("Faulty readings caught:", raw["confusion_matrix"]["tp"],
       "of", raw["support"]["faulty"])
 """),
-    ("markdown", """### 7.1 Reading the final results
+    ("markdown", """### 7.2 Reading the final results
 
 On the frozen test split the raw model reaches **ROC-AUC 0.70**, **PR-AUC
 0.80**, **accuracy 0.66**, **precision 0.66**, **recall 0.94** and **F1 0.78**.
@@ -319,8 +336,8 @@ which is the main evidence that the split did not leak.
 | Model building and tracking | Section 4: 24 candidate grids, MLflow run, validation metrics, saved model |
 | Model deployment | Section 5: committed model, one-row DataFrame input, engineered features, prediction |
 | GitHub Actions | Section 6: `pipeline.yml` steps, artifact hand-off, commit-back, triggers |
-| Output evaluation | Sections 6–7: green workflow evidence and frozen test results |
-| Actionable insights | Sections 2.4, 4.2.2 and 7.1: recall-first operating point and business implications |
+| Output evaluation | Sections 6–7: workflow configuration and frozen test results |
+| Actionable insights | Sections 2.4, 4.2.2 and 7.2: recall-first operating point and business implications |
 
 **What the analysis established.** Fault rate halves from 88.3% in the slowest
 RPM decile to 42.5% in the fastest; fuel pressure adds a weaker gradient

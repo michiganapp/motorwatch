@@ -107,6 +107,28 @@ def build_docx(source: Path, destination: Path, reference: Path) -> Path:
             if index == 0:
                 properties.append(OxmlElement("w:tblHeader"))
 
+        # The workflow table has a narrow first column and a long command
+        # column; the default equal widths make it needlessly tall.
+        header = [cell.text.strip() for cell in table.rows[0].cells]
+        if header[:2] == ["#", "Step"]:
+            widths = [Cm(1.0), Cm(5.0), Cm(12.9)]
+            table.autofit = False
+            table.allow_autofit = False
+            for column, width in zip(table.columns, widths):
+                column.width = width
+            for row in table.rows:
+                for cell, width in zip(row.cells, widths):
+                    cell.width = width
+
+    # Keep a table caption with the table that follows it.
+    from docx.text.paragraph import Paragraph
+
+    for paragraph in document.paragraphs:
+        if paragraph.text.strip().startswith("Table "):
+            following = paragraph._p.getnext()
+            if following is not None and following.tag.endswith("}tbl"):
+                paragraph.paragraph_format.keep_with_next = True
+
     document.save(str(destination))
     return destination
 
